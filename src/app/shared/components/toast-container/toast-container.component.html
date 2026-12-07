@@ -1,0 +1,45 @@
+<div
+  class="pointer-events-none fixed inset-x-0 top-0 z-[100] flex flex-col items-center gap-2 px-4 pt-[max(1rem,env(safe-area-inset-top))] sm:inset-x-auto sm:right-0 sm:items-end"
+  aria-live="polite"
+  aria-atomic="false"
+>
+  @for (toast of toastService.toasts(); track toast.id) {
+    <div
+      class="pointer-events-auto relative w-full max-w-sm animate-toast-in overflow-hidden rounded-card border border-slate-200 bg-white shadow-xl shadow-black/10 dark:border-surface-dark-border dark:bg-surface-dark-card dark:shadow-black/40"
+      [attr.role]="toast.type === 'error' ? 'alert' : 'status'"
+    >
+      <div class="flex items-start gap-3 p-4">
+        <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-control {{ styles[toast.type].accent }}">
+          <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" [attr.d]="styles[toast.type].icon" />
+          </svg>
+        </span>
+
+        <div class="min-w-0 flex-1 pt-0.5">
+          @if (toast.title) {
+            <p class="text-sm font-semibold text-slate-900 dark:text-white">{{ toast.title }}</p>
+          }
+          <p class="text-sm text-slate-600 dark:text-slate-300" [class.mt-0.5]="toast.title">{{ toast.message }}</p>
+        </div>
+
+        <button
+          type="button"
+          class="-m-1 rounded-md p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-white/5 dark:hover:text-slate-200"
+          (click)="toastService.dismiss(toast.id)"
+          aria-label="Dismiss notification"
+        >
+          <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      @if (toast.duration > 0) {
+        <div
+          class="absolute bottom-0 left-0 h-0.5 w-full origin-left opacity-70 {{ styles[toast.type].bar }}"
+          [style.animation]="'toast-progress ' + toast.duration + 'ms linear forwards'"
+        ></div>
+      }
+    </div>
+  }
+</div>

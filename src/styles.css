@@ -1,1 +1,61 @@
-/* You can add global styles to this file, and also import other style files */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-surface-light text-slate-900 font-sans antialiased min-h-screen;
+  }
+  .dark body {
+    @apply bg-surface-dark text-slate-100;
+  }
+  code, pre, kbd {
+    @apply font-mono;
+  }
+}
+
+@layer components {
+  /* Reusable UI primitives — use these classes across features */
+  .card {
+    @apply rounded-card border border-slate-200 bg-white shadow-sm
+           dark:border-surface-dark-border dark:bg-surface-dark-card;
+  }
+  .form-label {
+    @apply mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300;
+  }
+  .form-input {
+    @apply w-full rounded-control border border-slate-300 bg-white px-3.5 py-2.5 text-sm
+           text-slate-900 placeholder:text-slate-400 outline-none transition
+           focus:border-primary focus:ring-2 focus:ring-primary/30
+           dark:border-surface-dark-border dark:bg-surface-dark dark:text-slate-100 dark:placeholder:text-slate-500;
+  }
+  .form-input.is-invalid {
+    @apply border-rose-500 focus:border-rose-500 focus:ring-rose-500/30;
+  }
+  .form-error {
+    @apply mt-1.5 text-xs text-rose-500;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-control px-4 py-2.5 text-sm font-semibold
+           transition disabled:cursor-not-allowed disabled:opacity-60
+           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50;
+  }
+  .btn-primary {
+    @apply btn bg-primary text-white shadow-lg shadow-primary/25 hover:bg-primary-600;
+  }
+  .btn-ghost {
+    @apply btn text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/5;
+  }
+  .link {
+    @apply font-medium text-primary hover:text-primary-400 transition;
+  }
+}
+
+/* Used by the toast progress bar (inline animation, so Tailwind can't detect it) */
+@keyframes toast-progress {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}

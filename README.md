@@ -1,27 +1,37 @@
-# AIMastery
+# AI Mastery
 
-This project was generated with [Angular CLI](https://github.com/angular/angular-cli) version 18.2.21.
+Angular 18 + Supabase + Tailwind CSS. Installable PWA (same link for web and phone).
 
-## Development server
+## Setup
 
-Run `ng serve` for a dev server. Navigate to `http://localhost:4200/`. The application will automatically reload if you change any of the source files.
+1. `npm install`
+2. Add your Supabase **Project URL** and **anon key** (Dashboard → Project Settings → API) to
+   `src/environments/environment.ts` and `src/environments/environment.development.ts`.
+3. In Supabase → SQL Editor, run `supabase/migrations/001_profiles.sql`.
+4. `npm start` → http://localhost:4200
+5. Sign up in the app, then make yourself admin in the SQL Editor:
+   ```sql
+   update public.profiles set is_admin = true where email = 'you@example.com';
+   ```
 
-## Code scaffolding
+Email confirmation is controlled in Supabase → Authentication → Sign In / Providers → Email ("Confirm email").
+The app handles both: with it on, sign-up shows a "check your inbox" screen.
 
-Run `ng generate component component-name` to generate a new component. You can also use `ng generate directive|pipe|service|class|guard|interface|enum|module`.
+## Folder structure
 
-## Build
+```
+src/app/
+  core/          singletons: services (supabase, auth, toast), guards, models, constants
+  shared/        reusable UI: components (toast-container, logo), validators
+  layouts/       page shells (auth-layout)
+  features/      one folder per feature, lazy-loaded (auth, dashboard, admin, ...)
+supabase/migrations/   SQL to run in Supabase, numbered in order
+```
 
-Run `ng build` to build the project. The build artifacts will be stored in the `dist/` directory.
+Reusable style classes live in `src/styles.css` (`card`, `form-input`, `btn-primary`, ...).
+Toasts: `inject(ToastService).success('Saved')` / `.error()` / `.warning()` / `.info()`.
 
-## Running unit tests
+## PWA
 
-Run `ng test` to execute the unit tests via [Karma](https://karma-runner.github.io).
-
-## Running end-to-end tests
-
-Run `ng e2e` to execute the end-to-end tests via a platform of your choice. To use this command, you need to first add a package that implements end-to-end testing capabilities.
-
-## Further help
-
-To get more help on the Angular CLI use `ng help` or go check out the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+The service worker only runs in production builds: `npm run build`, then serve `dist/ai-mastery/browser`
+over HTTPS (any static host) and use "Add to Home Screen" / "Install app".
