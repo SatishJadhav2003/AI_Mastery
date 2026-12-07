@@ -116,7 +116,7 @@
       <label class="form-label" for="tSlug">URL slug</label>
       <div class="flex items-center rounded-control border border-slate-300 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/30 dark:border-surface-dark-border">
         <span class="pl-3.5 font-mono text-xs text-slate-500 dark:text-slate-400">/topics/</span>
-        <input id="tSlug" class="w-full bg-transparent py-2.5 pr-3.5 font-mono text-sm outline-none" formControlName="slug" (input)="onSlugInput()" />
+        <input id="tSlug" class="w-full bg-transparent py-2.5 pr-3.5 font-mono text-base outline-none sm:text-sm" formControlName="slug" (input)="onSlugInput()" />
       </div>
       @let slug = topicForm.controls.slug;
       @if (slug.invalid && slug.touched) {

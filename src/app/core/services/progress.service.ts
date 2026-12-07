@@ -25,8 +25,13 @@ export class ProgressService {
 
   constructor() {
     // Reset cache when the user changes (logout / another login).
+    // Reset cached data only when a *different* user signs in/out.
+    // (Skips the first run so it can't wipe data that a page already loaded.)
+    let previousUserId = this.auth.userId();
     effect(() => {
-      this.auth.userId(); // reset only when the signed-in user changes
+      const userId = this.auth.userId();
+      if (userId === previousUserId) return;
+      previousUserId = userId;
       this.progress.set(new Map());
       this.loaded.set(false);
       this.loading = null;

@@ -28,8 +28,13 @@ export class CatalogService {
   readonly orderedTopics = computed<Topic[]>(() => this.publicModules().flatMap((m) => m.topics));
 
   constructor() {
+    // Reset cached data only when a *different* user signs in/out.
+    // (Skips the first run so it can't wipe data that a page already loaded.)
+    let previousUserId = this.auth.userId();
     effect(() => {
-      this.auth.userId(); // reset only when the signed-in user changes
+      const userId = this.auth.userId();
+      if (userId === previousUserId) return;
+      previousUserId = userId;
       this.invalidate();
     }, { allowSignalWrites: true });
   }

@@ -77,19 +77,19 @@
       <!-- Actions -->
       <div class="flex flex-wrap items-center gap-2">
         @if (!showReference()) {
-          <button type="button" class="btn-ghost border border-slate-200 dark:border-surface-dark-border" (click)="reveal()">
+          <button type="button" class="btn-ghost flex-1 border border-slate-200 dark:border-surface-dark-border sm:flex-none" (click)="reveal()">
             <app-icon name="eye" [size]="16" /> Reveal answer
           </button>
         } @else {
-          <button type="button" class="btn-ghost" (click)="showReference.set(false)"><app-icon name="eye-off" [size]="16" /> Hide answer</button>
+          <button type="button" class="btn-ghost flex-1 sm:flex-none" (click)="showReference.set(false)"><app-icon name="eye-off" [size]="16" /> Hide answer</button>
         }
-        <button type="button" class="btn-primary" (click)="submit()" [disabled]="!canSubmit()"
+        <button type="button" class="btn-primary flex-1 sm:flex-none" (click)="submit()" [disabled]="!canSubmit()"
                 [title]="canSubmit() ? '' : 'Write at least ' + minChars + ' characters to submit'">
           <app-icon name="send" [size]="15" />
           {{ submitting() ? 'Submitting…' : status() === 'awaiting_review' || status() === 'reviewed' ? 'Resubmit for review' : 'Submit for review' }}
         </button>
         @if (hasDraft() && draft().trim().length < minChars) {
-          <span class="text-xs text-slate-500 dark:text-slate-400">{{ minChars - draft().trim().length }} more characters to submit</span>
+          <span class="w-full text-xs text-slate-500 dark:text-slate-400 sm:w-auto">{{ minChars - draft().trim().length }} more characters to submit</span>
         }
       </div>
 

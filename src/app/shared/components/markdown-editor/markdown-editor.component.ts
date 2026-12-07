@@ -24,7 +24,7 @@ import { MarkdownViewerComponent } from '../markdown-viewer/markdown-viewer.comp
           @else { <p class="text-sm text-slate-400">Nothing to preview yet.</p> }
         </div>
       } @else {
-        <textarea class="block w-full resize-y border-0 bg-white px-3.5 py-2.5 font-mono text-[13px] leading-relaxed text-slate-900 outline-none placeholder:text-slate-400 dark:bg-surface-dark dark:text-slate-100"
+        <textarea class="block w-full resize-y border-0 bg-white px-3.5 py-2.5 font-mono text-base leading-relaxed sm:text-[13px] text-slate-900 outline-none placeholder:text-slate-400 dark:bg-surface-dark dark:text-slate-100"
                   [rows]="rows()" [placeholder]="placeholder()" [value]="value()" [disabled]="disabled()"
                   (input)="onInput($any($event.target).value)" (blur)="onTouched()"></textarea>
       }

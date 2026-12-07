@@ -9,7 +9,7 @@
     </p>
   </div>
   @if (!question()) {
-    <div class="flex gap-1 rounded-control bg-slate-100 p-1 dark:bg-white/5">
+    <div class="grid grid-cols-3 gap-1 rounded-control bg-slate-100 p-1 dark:bg-white/5 sm:flex">
       @for (t of ['awaiting', 'reviewed', 'all']; track t) {
         <button type="button" (click)="tab.set($any(t))" class="rounded-md px-3 py-1.5 text-sm font-medium capitalize"
                 [class]="tab() === t ? 'bg-white text-slate-900 shadow-sm dark:bg-surface-dark-card dark:text-white' : 'text-slate-500 dark:text-slate-400'">

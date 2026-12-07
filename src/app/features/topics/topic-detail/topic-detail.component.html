@@ -100,14 +100,14 @@
           <p class="font-semibold">{{ completed() ? 'You completed this topic' : 'Finished reading?' }}</p>
           <p class="text-sm text-slate-500 dark:text-slate-400">{{ completed() ? 'Keep the momentum going.' : 'Mark it complete to track your progress.' }}</p>
         </div>
-        <div class="flex w-full gap-2 sm:w-auto">
+        <div class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
           <button type="button" (click)="toggleComplete()" [disabled]="saving()"
-                  class="flex-1 sm:flex-none" [class]="completed() ? 'btn-ghost border border-slate-200 dark:border-surface-dark-border' : 'btn-primary'">
+                  class="w-full sm:w-auto" [class]="completed() ? 'btn-ghost border border-slate-200 dark:border-surface-dark-border' : 'btn-primary'">
             <app-icon [name]="completed() ? 'x' : 'check'" [size]="16" />
             {{ completed() ? 'Mark incomplete' : 'Mark as complete' }}
           </button>
           @if (neighbours().next && !completed()) {
-            <button type="button" (click)="completeAndNext()" [disabled]="saving()" class="btn-ghost flex-1 border border-slate-200 dark:border-surface-dark-border sm:flex-none">
+            <button type="button" (click)="completeAndNext()" [disabled]="saving()" class="btn-ghost w-full border border-slate-200 dark:border-surface-dark-border sm:w-auto">
               Complete & next <app-icon name="chevron-right" [size]="16" />
             </button>
           }
