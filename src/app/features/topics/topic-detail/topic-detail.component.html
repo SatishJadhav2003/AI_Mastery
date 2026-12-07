@@ -1,0 +1,114 @@
+@if (loading()) {
+  <div class="mx-auto max-w-3xl space-y-4">
+    <app-skeleton class="h-4 w-40" />
+    <app-skeleton class="h-9 w-3/4" />
+    <app-skeleton class="h-4 w-1/2" />
+    <app-skeleton class="mt-6 aspect-video w-full" rounded="card" />
+    <app-skeleton class="h-40 w-full" rounded="card" />
+  </div>
+} @else if (!topic()) {
+  <app-empty-state icon="book" title="Topic not found" message="It may have been moved or isn't published yet.">
+    <a [routerLink]="routes.topics" class="btn-primary">Browse topics</a>
+  </app-empty-state>
+} @else {
+  @let t = topic()!;
+  <article class="mx-auto max-w-3xl">
+    <!-- Breadcrumb -->
+    <nav class="mb-4 flex items-center gap-1.5 text-sm text-slate-400" aria-label="Breadcrumb">
+      <a [routerLink]="routes.topics" class="hover:text-primary-400">Topics</a>
+      <app-icon name="chevron-right" [size]="14" />
+      <span class="truncate">{{ module()?.title }}</span>
+    </nav>
+
+    @if (isDraft()) {
+      <div class="mb-4 rounded-control border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-sm text-amber-600 dark:text-amber-300">
+        Draft — only admins can see this topic.
+        @if (auth.isAdmin()) { <a [routerLink]="[routes.adminTopic, t.id]" class="ml-1 font-semibold underline">Edit</a> }
+      </div>
+    }
+
+    <header class="mb-8">
+      <h1 class="text-2xl font-bold leading-tight tracking-tight sm:text-4xl">{{ t.title }}</h1>
+      @if (t.description) {
+        <p class="mt-3 text-base text-slate-500 dark:text-slate-400 sm:text-lg">{{ t.description }}</p>
+      }
+      <div class="mt-4 flex flex-wrap items-center gap-3 text-sm text-slate-400">
+        <app-difficulty-badge [level]="t.difficulty" />
+        <span class="flex items-center gap-1"><app-icon name="clock" [size]="14" /> {{ t.est_minutes }} min</span>
+        @if (completed()) {
+          <span class="flex items-center gap-1 font-medium text-emerald-500"><app-icon name="check-circle" [size]="15" /> Completed</span>
+        }
+        @if (auth.isAdmin() && !isDraft()) {
+          <a [routerLink]="[routes.adminTopic, t.id]" class="ml-auto flex items-center gap-1 hover:text-primary-400"><app-icon name="edit" [size]="14" /> Edit</a>
+        }
+      </div>
+    </header>
+
+    <!-- Content blocks -->
+    <div class="space-y-8">
+      @for (block of t.blocks; track block.id) {
+        @switch (block.type) {
+          @case ('text') {
+            <section>
+              @if (block.title) { <h2 class="mb-3 text-xl font-bold tracking-tight">{{ block.title }}</h2> }
+              <app-markdown-viewer [content]="block.content" />
+            </section>
+          }
+          @case ('video') {
+            <section>
+              <app-youtube-player [videoId]="block.content" [title]="block.title" />
+            </section>
+          }
+          @case ('notes') {
+            <section class="relative overflow-hidden rounded-card border border-secondary/30 bg-secondary/5 p-5 sm:p-6">
+              <div class="absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-secondary to-primary"></div>
+              <p class="mb-2 flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-widest text-secondary-600 dark:text-secondary-400">
+                <app-icon name="notes" [size]="14" /> {{ block.title || 'Quick notes' }}
+              </p>
+              <app-markdown-viewer [content]="block.content" [compact]="true" />
+            </section>
+          }
+        }
+      } @empty {
+        <app-empty-state icon="text" title="No content yet" message="This topic doesn't have any lessons yet." />
+      }
+    </div>
+
+    <!-- Complete + navigation -->
+    <div class="mt-12 border-t border-slate-200 pt-8 dark:border-surface-dark-border">
+      <div class="card flex flex-col items-center gap-4 p-5 text-center sm:flex-row sm:text-left">
+        <div class="flex-1">
+          <p class="font-semibold">{{ completed() ? 'You completed this topic' : 'Finished reading?' }}</p>
+          <p class="text-sm text-slate-500 dark:text-slate-400">{{ completed() ? 'Keep the momentum going.' : 'Mark it complete to track your progress.' }}</p>
+        </div>
+        <div class="flex w-full gap-2 sm:w-auto">
+          <button type="button" (click)="toggleComplete()" [disabled]="saving()"
+                  class="flex-1 sm:flex-none" [class]="completed() ? 'btn-ghost border border-slate-200 dark:border-surface-dark-border' : 'btn-primary'">
+            <app-icon [name]="completed() ? 'x' : 'check'" [size]="16" />
+            {{ completed() ? 'Mark incomplete' : 'Mark as complete' }}
+          </button>
+          @if (neighbours().next && !completed()) {
+            <button type="button" (click)="completeAndNext()" [disabled]="saving()" class="btn-ghost flex-1 border border-slate-200 dark:border-surface-dark-border sm:flex-none">
+              Complete & next <app-icon name="chevron-right" [size]="16" />
+            </button>
+          }
+        </div>
+      </div>
+
+      <div class="mt-4 grid grid-cols-2 gap-3">
+        @if (neighbours().prev; as prev) {
+          <a [routerLink]="[routes.topics, prev.slug]" class="card group p-4 transition hover:border-primary/50">
+            <span class="flex items-center gap-1 text-xs text-slate-400"><app-icon name="chevron-left" [size]="14" /> Previous</span>
+            <span class="mt-1 line-clamp-2 block text-sm font-semibold group-hover:text-primary-400">{{ prev.title }}</span>
+          </a>
+        } @else { <span></span> }
+        @if (neighbours().next; as next) {
+          <a [routerLink]="[routes.topics, next.slug]" class="card group p-4 text-right transition hover:border-primary/50">
+            <span class="flex items-center justify-end gap-1 text-xs text-slate-400">Next <app-icon name="chevron-right" [size]="14" /></span>
+            <span class="mt-1 line-clamp-2 block text-sm font-semibold group-hover:text-primary-400">{{ next.title }}</span>
+          </a>
+        }
+      </div>
+    </div>
+  </article>
+}

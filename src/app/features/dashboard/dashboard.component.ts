@@ -1,44 +1,69 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { APP_ROUTES } from '../../core/constants/routes.const';
 import { AuthService } from '../../core/services/auth.service';
-import { LogoComponent } from '../../shared/components/logo/logo.component';
+import { CatalogService } from '../../core/services/catalog.service';
+import { ProgressService } from '../../core/services/progress.service';
+import { ToastService } from '../../core/services/toast.service';
+import { errorMessage } from '../../core/utils/error-message';
+import { progressStats } from '../../core/utils/progress-stats';
+import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+import { IconComponent } from '../../shared/components/icon/icon.component';
+import { ProgressBarComponent } from '../../shared/components/progress-bar/progress-bar.component';
+import { ProgressRingComponent } from '../../shared/components/progress-ring/progress-ring.component';
+import { SkeletonComponent } from '../../shared/components/skeleton/skeleton.component';
 
-/** Placeholder home after login — real dashboard comes in a later phase. */
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [RouterLink, LogoComponent],
-  template: `
-    <header class="border-b border-slate-200 dark:border-surface-dark-border">
-      <div class="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
-        <app-logo />
-        <button type="button" class="btn-ghost" (click)="auth.signOut()">Log out</button>
-      </div>
-    </header>
-
-    <main class="mx-auto max-w-5xl px-4 py-10">
-      <div class="card p-6 sm:p-8">
-        <p class="font-mono text-xs uppercase tracking-widest text-secondary-400">dashboard</p>
-        <h1 class="mt-2 text-2xl font-bold sm:text-3xl">
-          Hi {{ auth.profile()?.full_name || auth.user()?.email }} 👋
-        </h1>
-        <p class="mt-2 text-slate-500 dark:text-slate-400">You're logged in. Topics, progress and streaks are coming in the next phases.</p>
-
-        <div class="mt-6 flex flex-wrap items-center gap-3">
-          <span class="rounded-full px-3 py-1 font-mono text-xs"
-                [class]="auth.isAdmin() ? 'bg-primary/15 text-primary-300' : 'bg-secondary/10 text-secondary-300'">
-            role: {{ auth.isAdmin() ? 'admin' : 'user' }}
-          </span>
-          @if (auth.isAdmin()) {
-            <a [routerLink]="routes.admin" class="link text-sm">Open admin panel →</a>
-          }
-        </div>
-      </div>
-    </main>
-  `,
+  imports: [RouterLink, IconComponent, ProgressBarComponent, ProgressRingComponent, SkeletonComponent, EmptyStateComponent],
+  templateUrl: './dashboard.component.html',
 })
-export class DashboardComponent {
+export class DashboardComponent implements OnInit {
   readonly auth = inject(AuthService);
+  private catalog = inject(CatalogService);
+  private progress = inject(ProgressService);
+  private toast = inject(ToastService);
   readonly routes = APP_ROUTES;
+  readonly loading = signal(true);
+
+  readonly firstName = computed(() => this.auth.profile()?.full_name?.split(' ')[0] || 'there');
+  readonly greeting = computed(() => {
+    const h = new Date().getHours();
+    return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+  });
+
+  private readonly isDone = (id: string) => this.progress.isCompleted(id);
+
+  readonly overall = computed(() => { this.progress.progress(); return progressStats(this.catalog.orderedTopics(), this.isDone); });
+
+  readonly moduleStats = computed(() => {
+    this.progress.progress();
+    return this.catalog.publicModules().map((m) => ({ id: m.id, title: m.title, ...progressStats(m.topics, this.isDone) }));
+  });
+
+  readonly minutesLeft = computed(() => {
+    this.progress.progress();
+    return this.catalog.orderedTopics().filter((t) => !this.isDone(t.id)).reduce((sum, t) => sum + t.est_minutes, 0);
+  });
+
+  /** Last opened topic if still unfinished, otherwise the first unfinished topic. */
+  readonly continueTopic = computed(() => {
+    this.progress.progress();
+    const list = this.catalog.orderedTopics();
+    const last = list.find((t) => t.id === this.progress.lastViewedTopicId());
+    if (last && !this.isDone(last.id)) return { topic: last, resume: true };
+    const next = list.find((t) => !this.isDone(t.id));
+    return next ? { topic: next, resume: false } : null;
+  });
+
+  async ngOnInit() {
+    try {
+      await Promise.all([this.catalog.ensureLoaded(), this.progress.ensureLoaded()]);
+    } catch (err) {
+      this.toast.error(errorMessage(err), { title: 'Could not load your progress' });
+    } finally {
+      this.loading.set(false);
+    }
+  }
 }

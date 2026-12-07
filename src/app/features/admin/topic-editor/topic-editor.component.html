@@ -1,0 +1,115 @@
+<a [routerLink]="routes.admin" class="mb-4 inline-flex items-center gap-1 text-sm text-slate-400 hover:text-primary-400">
+  <app-icon name="chevron-left" [size]="14" /> All content
+</a>
+
+@if (loading()) {
+  <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <div class="space-y-4"><app-skeleton class="h-9 w-2/3" /><app-skeleton class="h-64" rounded="card" /></div>
+    <app-skeleton class="h-96" rounded="card" />
+  </div>
+} @else if (!topic()) {
+  <app-empty-state icon="book" title="Topic not found" message="It may have been deleted.">
+    <a [routerLink]="routes.admin" class="btn-primary">Back to content</a>
+  </app-empty-state>
+} @else {
+  @let t = topic()!;
+  <div class="mb-6 flex flex-wrap items-center gap-3">
+    <h1 class="min-w-0 flex-1 truncate text-2xl font-bold tracking-tight">{{ t.title }}</h1>
+    <span class="rounded-full px-2.5 py-1 font-mono text-[11px] font-semibold uppercase"
+          [class]="t.is_published && isModulePublished(t.module_id) ? 'bg-emerald-500/10 text-emerald-500' : 'bg-amber-500/10 text-amber-500'">
+      {{ t.is_published && isModulePublished(t.module_id) ? 'live' : 'not visible to learners' }}
+    </span>
+    <a [routerLink]="[routes.topics, t.slug]" target="_blank" class="btn-ghost border border-slate-200 px-3 py-1.5 text-xs dark:border-surface-dark-border">
+      <app-icon name="external" [size]="14" /> View as learner
+    </a>
+  </div>
+
+  <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <!-- ===== Blocks ===== -->
+    <div class="order-2 space-y-4 lg:order-1">
+      <div class="flex items-center justify-between">
+        <h2 class="font-semibold">Content <span class="font-mono text-xs text-slate-400">({{ blocks().length }})</span></h2>
+      </div>
+
+      @for (b of blocks(); track b.id; let i = $index, first = $first, last = $last) {
+        <app-block-editor [attr.id]="'block-' + b.id" [block]="b" [index]="i" [isFirst]="first" [isLast]="last"
+                          [saving]="savingBlockId() === b.id"
+                          (save)="saveBlock(i, $event)" (remove)="removeBlock(i)" (move)="moveBlock(i, $event)" />
+      } @empty {
+        <app-empty-state icon="text" title="No content yet" message="Add a text explanation, a YouTube video and quick revision notes." />
+      }
+
+      <div class="rounded-card border border-dashed border-slate-300 p-3 dark:border-surface-dark-border">
+        <p class="mb-2 px-1 text-xs font-medium text-slate-400">Add block</p>
+        <div class="grid grid-cols-3 gap-2">
+          @for (bt of blockTypes; track bt[0]) {
+            <button type="button" (click)="addBlock(bt[0])"
+                    class="flex flex-col items-center gap-1.5 rounded-control border border-slate-200 py-3 text-xs font-medium text-slate-600 transition hover:border-primary/50 hover:bg-primary/5 hover:text-primary-500 dark:border-surface-dark-border dark:text-slate-300 dark:hover:text-primary-300">
+              <app-icon [name]="bt[1].icon" [size]="18" /> {{ bt[1].label }}
+            </button>
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== Topic details ===== -->
+    <form [formGroup]="form" (ngSubmit)="saveMeta()" class="card order-1 space-y-4 p-5 lg:sticky lg:top-6 lg:order-2">
+      <h2 class="font-semibold">Topic details</h2>
+
+      <div>
+        <label class="form-label" for="title">Title</label>
+        <input id="title" class="form-input" formControlName="title" [class.is-invalid]="form.controls.title.invalid && form.controls.title.touched" />
+      </div>
+
+      <div>
+        <label class="form-label" for="slug">URL slug</label>
+        <input id="slug" class="form-input font-mono" formControlName="slug" [class.is-invalid]="form.controls.slug.invalid && form.controls.slug.touched" />
+        @if (form.controls.slug.invalid && form.controls.slug.touched) {
+          <p class="form-error">{{ form.controls.slug.hasError('taken') ? 'Already used by another topic.' : 'Lowercase letters, numbers and dashes only.' }}</p>
+        }
+      </div>
+
+      <div>
+        <label class="form-label" for="description">Short description</label>
+        <textarea id="description" rows="3" class="form-input" formControlName="description" placeholder="Shown on the topic card"></textarea>
+      </div>
+
+      <div>
+        <label class="form-label" for="module">Module</label>
+        <select id="module" class="form-input" formControlName="module_id">
+          @for (m of modules(); track m.id) { <option [value]="m.id">{{ m.title }}{{ m.is_published ? '' : ' (draft)' }}</option> }
+        </select>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="form-label" for="difficulty">Difficulty</label>
+          <select id="difficulty" class="form-input capitalize" formControlName="difficulty">
+            @for (d of difficulties; track d) { <option [value]="d">{{ d }}</option> }
+          </select>
+        </div>
+        <div>
+          <label class="form-label" for="minutes">Minutes</label>
+          <input id="minutes" type="number" min="1" max="600" class="form-input" formControlName="est_minutes"
+                 [class.is-invalid]="form.controls.est_minutes.invalid && form.controls.est_minutes.touched" />
+        </div>
+      </div>
+
+      <label class="flex cursor-pointer items-center justify-between rounded-control border border-slate-200 px-3.5 py-3 dark:border-surface-dark-border">
+        <span>
+          <span class="block text-sm font-medium">Published</span>
+          <span class="block text-xs text-slate-400">
+            @if (!isModulePublished(form.controls.module_id.value)) { Module is a draft — learners won't see it yet. }
+            @else { Visible to learners when on. }
+          </span>
+        </span>
+        <input type="checkbox" formControlName="is_published" class="peer sr-only" />
+        <span class="relative h-6 w-11 shrink-0 rounded-full bg-slate-300 transition after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:transition peer-checked:bg-primary peer-checked:after:translate-x-5 peer-focus-visible:ring-2 peer-focus-visible:ring-primary/50 dark:bg-white/10"></span>
+      </label>
+
+      <button type="submit" class="btn-primary w-full" [disabled]="savingMeta() || !form.dirty">
+        {{ savingMeta() ? 'Saving…' : form.dirty ? 'Save details' : 'Saved' }}
+      </button>
+    </form>
+  </div>
+}

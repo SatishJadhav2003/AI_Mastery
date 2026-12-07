@@ -1,0 +1,66 @@
+<div class="mb-8">
+  <p class="font-mono text-xs uppercase tracking-widest text-secondary-500 dark:text-secondary-400">curriculum</p>
+  <h1 class="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">Topics</h1>
+  <p class="mt-1 text-slate-500 dark:text-slate-400">Only what the job market actually asks for — in order.</p>
+</div>
+
+@if (loading()) {
+  <div class="space-y-8">
+    @for (i of [1, 2]; track i) {
+      <div>
+        <app-skeleton class="mb-3 h-6 w-48" />
+        <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          @for (j of [1, 2, 3]; track j) { <app-skeleton class="h-32" rounded="card" /> }
+        </div>
+      </div>
+    }
+  </div>
+} @else if (modules().length === 0) {
+  <app-empty-state icon="book" title="No topics yet" message="New lessons will appear here as soon as they're published." />
+} @else {
+  <div class="space-y-10">
+    @for (module of modules(); track module.id; let mi = $index) {
+      <section>
+        <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div class="min-w-0">
+            <p class="font-mono text-xs text-slate-400">module {{ mi + 1 }}</p>
+            <h2 class="text-lg font-bold tracking-tight sm:text-xl">{{ module.title }}</h2>
+            @if (module.description) {
+              <p class="mt-0.5 text-sm text-slate-500 dark:text-slate-400">{{ module.description }}</p>
+            }
+          </div>
+          <div class="flex w-full items-center gap-3 sm:w-56">
+            <app-progress-bar [value]="module.stats.percent" size="sm" />
+            <span class="shrink-0 font-mono text-xs text-slate-400">{{ module.stats.completed }}/{{ module.stats.total }}</span>
+          </div>
+        </div>
+
+        <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          @for (topic of module.topics; track topic.id; let ti = $index) {
+            @let done = progress.isCompleted(topic.id);
+            <a [routerLink]="[routes.topics, topic.slug]"
+               class="card group flex flex-col p-4 transition hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-lg hover:shadow-primary/5">
+              <div class="flex items-start gap-3">
+                <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-control font-mono text-xs font-bold"
+                      [class]="done ? 'bg-emerald-500/15 text-emerald-500' : 'bg-primary/10 text-primary-500 dark:text-primary-300'">
+                  @if (done) { <app-icon name="check" [size]="16" [stroke]="3" /> } @else { {{ ti + 1 }} }
+                </span>
+                <div class="min-w-0 flex-1">
+                  <h3 class="font-semibold leading-snug group-hover:text-primary-500 dark:group-hover:text-primary-300">{{ topic.title }}</h3>
+                  @if (topic.description) {
+                    <p class="mt-1 line-clamp-2 text-sm text-slate-500 dark:text-slate-400">{{ topic.description }}</p>
+                  }
+                </div>
+              </div>
+              <div class="mt-auto flex items-center gap-3 pt-4 text-xs text-slate-400">
+                <app-difficulty-badge [level]="topic.difficulty" />
+                <span class="flex items-center gap-1"><app-icon name="clock" [size]="13" /> {{ topic.est_minutes }} min</span>
+                @if (done) { <span class="ml-auto font-medium text-emerald-500">Completed</span> }
+              </div>
+            </a>
+          }
+        </div>
+      </section>
+    }
+  </div>
+}

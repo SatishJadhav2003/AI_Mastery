@@ -1,0 +1,134 @@
+<div class="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+  <div>
+    <p class="font-mono text-xs uppercase tracking-widest text-primary-500 dark:text-primary-400">admin</p>
+    <h1 class="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">Content</h1>
+    <p class="mt-1 text-slate-500 dark:text-slate-400">Modules and topics. Learners only see what's published.</p>
+  </div>
+  <button type="button" class="btn-primary" (click)="openModuleModal()" [disabled]="busy()">
+    <app-icon name="plus" [size]="16" /> New module
+  </button>
+</div>
+
+@if (loading()) {
+  <div class="space-y-4">
+    @for (i of [1, 2]; track i) { <app-skeleton class="h-44" rounded="card" /> }
+  </div>
+} @else if (modules().length === 0) {
+  <app-empty-state icon="layers" title="No modules yet" message="A module groups related topics, e.g. “LLM Fundamentals”. Start by creating one.">
+    <button type="button" class="btn-primary" (click)="openModuleModal()"><app-icon name="plus" [size]="16" /> Create first module</button>
+  </app-empty-state>
+} @else {
+  <div class="space-y-5" [class.opacity-60]="busy()" [class.pointer-events-none]="busy()">
+    @for (m of modules(); track m.id; let i = $index, first = $first, last = $last) {
+      <section class="card overflow-hidden">
+        <!-- Module header -->
+        <div class="flex flex-col gap-3 border-b border-slate-200 p-4 dark:border-surface-dark-border sm:flex-row sm:items-center">
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-mono text-xs text-slate-400">#{{ i + 1 }}</span>
+              <h2 class="font-semibold">{{ m.title }}</h2>
+              <span class="rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold uppercase"
+                    [class]="m.is_published ? 'bg-emerald-500/10 text-emerald-500' : 'bg-amber-500/10 text-amber-500'">
+                {{ m.is_published ? 'published' : 'draft' }}
+              </span>
+            </div>
+            <p class="mt-0.5 text-xs text-slate-400">
+              {{ topicCount(m, true) }} published · {{ topicCount(m, false) }} draft
+              @if (m.description) { · {{ m.description }} }
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-1">
+            <button type="button" class="btn-ghost px-2.5 py-1.5 text-xs" (click)="toggleModulePublish(m)">
+              <app-icon [name]="m.is_published ? 'eye-off' : 'eye'" [size]="15" /> {{ m.is_published ? 'Unpublish' : 'Publish' }}
+            </button>
+            <button type="button" class="btn-ghost p-1.5" (click)="moveModule(i, -1)" [disabled]="first" aria-label="Move module up"><app-icon name="up" [size]="15" /></button>
+            <button type="button" class="btn-ghost p-1.5" (click)="moveModule(i, 1)" [disabled]="last" aria-label="Move module down"><app-icon name="down" [size]="15" /></button>
+            <button type="button" class="btn-ghost p-1.5" (click)="openModuleModal(m)" aria-label="Edit module"><app-icon name="edit" [size]="15" /></button>
+            <button type="button" class="btn-ghost p-1.5 hover:!text-rose-500" (click)="deleteModule(m)" aria-label="Delete module"><app-icon name="trash" [size]="15" /></button>
+          </div>
+        </div>
+
+        <!-- Topics -->
+        <ul class="divide-y divide-slate-200 dark:divide-surface-dark-border">
+          @for (t of m.topics; track t.id; let ti = $index, tFirst = $first, tLast = $last) {
+            <li class="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center">
+              <a [routerLink]="[routes.adminTopic, t.id]" class="group flex min-w-0 flex-1 items-center gap-3">
+                <span class="w-5 shrink-0 font-mono text-xs text-slate-400">{{ ti + 1 }}</span>
+                <span class="h-2 w-2 shrink-0 rounded-full" [class]="t.is_published ? 'bg-emerald-500' : 'bg-amber-500'"
+                      [title]="t.is_published ? 'Published' : 'Draft'"></span>
+                <span class="truncate text-sm font-medium group-hover:text-primary-400">{{ t.title }}</span>
+                <app-difficulty-badge [level]="t.difficulty" class="hidden sm:inline-flex" />
+              </a>
+              <div class="flex items-center gap-1 pl-8 sm:pl-0">
+                <button type="button" class="btn-ghost px-2 py-1 text-xs" (click)="toggleTopicPublish(t)">{{ t.is_published ? 'Unpublish' : 'Publish' }}</button>
+                <button type="button" class="btn-ghost p-1.5" (click)="moveTopic(m, ti, -1)" [disabled]="tFirst" aria-label="Move topic up"><app-icon name="up" [size]="14" /></button>
+                <button type="button" class="btn-ghost p-1.5" (click)="moveTopic(m, ti, 1)" [disabled]="tLast" aria-label="Move topic down"><app-icon name="down" [size]="14" /></button>
+                <a [routerLink]="[routes.adminTopic, t.id]" class="btn-ghost p-1.5" aria-label="Edit topic"><app-icon name="edit" [size]="14" /></a>
+                <button type="button" class="btn-ghost p-1.5 hover:!text-rose-500" (click)="deleteTopic(t)" aria-label="Delete topic"><app-icon name="trash" [size]="14" /></button>
+              </div>
+            </li>
+          } @empty {
+            <li class="px-4 py-6 text-center text-sm text-slate-400">No topics in this module yet.</li>
+          }
+        </ul>
+        <div class="border-t border-slate-200 p-2 dark:border-surface-dark-border">
+          <button type="button" class="btn-ghost w-full text-primary-500 dark:text-primary-300" (click)="openTopicModal(m.id)">
+            <app-icon name="plus" [size]="15" /> Add topic
+          </button>
+        </div>
+      </section>
+    }
+  </div>
+}
+
+<!-- Module modal -->
+<app-modal [open]="moduleModal().open" [title]="moduleModal().editId ? 'Edit module' : 'New module'" (closed)="moduleModal.set({ open: false, editId: null })">
+  <form [formGroup]="moduleForm" (ngSubmit)="saveModule()" id="moduleForm" class="space-y-4">
+    <div>
+      <label class="form-label" for="mTitle">Title</label>
+      <input id="mTitle" class="form-input" formControlName="title" placeholder="e.g. LLM Fundamentals"
+             [class.is-invalid]="moduleForm.controls.title.invalid && moduleForm.controls.title.touched" />
+      @if (moduleForm.controls.title.invalid && moduleForm.controls.title.touched) { <p class="form-error">Title is required.</p> }
+    </div>
+    <div>
+      <label class="form-label" for="mDesc">Description <span class="font-normal text-slate-400">(optional)</span></label>
+      <textarea id="mDesc" rows="3" class="form-input" formControlName="description" placeholder="One line about what this module covers"></textarea>
+    </div>
+  </form>
+  <div modal-footer class="flex gap-2">
+    <button type="button" class="btn-ghost" (click)="moduleModal.set({ open: false, editId: null })">Cancel</button>
+    <button type="submit" form="moduleForm" class="btn-primary" [disabled]="busy()">{{ moduleModal().editId ? 'Save' : 'Create' }}</button>
+  </div>
+</app-modal>
+
+<!-- New topic modal -->
+<app-modal [open]="topicModal().open" title="New topic" (closed)="topicModal.set({ open: false, moduleId: null })">
+  <form [formGroup]="topicForm" (ngSubmit)="createTopic()" id="topicForm" class="space-y-4">
+    <div>
+      <label class="form-label" for="tTitle">Title</label>
+      <input id="tTitle" class="form-input" formControlName="title" placeholder="e.g. Tokens & Embeddings"
+             [class.is-invalid]="topicForm.controls.title.invalid && topicForm.controls.title.touched" />
+      @if (topicForm.controls.title.invalid && topicForm.controls.title.touched) { <p class="form-error">Title is required.</p> }
+    </div>
+    <div>
+      <label class="form-label" for="tSlug">URL slug</label>
+      <div class="flex items-center rounded-control border border-slate-300 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/30 dark:border-surface-dark-border">
+        <span class="pl-3.5 font-mono text-xs text-slate-400">/topics/</span>
+        <input id="tSlug" class="w-full bg-transparent py-2.5 pr-3.5 font-mono text-sm outline-none" formControlName="slug" (input)="onSlugInput()" />
+      </div>
+      @let slug = topicForm.controls.slug;
+      @if (slug.invalid && slug.touched) {
+        <p class="form-error">
+          @if (slug.hasError('taken')) { This slug is already used by another topic. }
+          @else if (slug.hasError('required')) { Slug is required. }
+          @else { Use lowercase letters, numbers and single dashes only. }
+        </p>
+      }
+    </div>
+    <p class="text-xs text-slate-400">The topic starts as a draft. You'll add text, videos and notes on the next screen.</p>
+  </form>
+  <div modal-footer class="flex gap-2">
+    <button type="button" class="btn-ghost" (click)="topicModal.set({ open: false, moduleId: null })">Cancel</button>
+    <button type="submit" form="topicForm" class="btn-primary" [disabled]="busy()">Create & edit</button>
+  </div>
+</app-modal>

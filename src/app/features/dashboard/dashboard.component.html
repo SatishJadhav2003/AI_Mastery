@@ -1,0 +1,77 @@
+<div class="mb-8">
+  <p class="font-mono text-xs uppercase tracking-widest text-secondary-500 dark:text-secondary-400">{{ greeting() }}</p>
+  <h1 class="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">Hi {{ firstName() }} 👋</h1>
+  <p class="mt-1 text-slate-500 dark:text-slate-400">Here's where you are on your AI journey.</p>
+</div>
+
+@if (loading()) {
+  <div class="grid gap-4 lg:grid-cols-3">
+    <app-skeleton class="h-56 lg:col-span-2" rounded="card" />
+    <app-skeleton class="h-56" rounded="card" />
+    <app-skeleton class="h-48 lg:col-span-3" rounded="card" />
+  </div>
+} @else if (overall().total === 0) {
+  <app-empty-state icon="book" title="No topics published yet"
+                   [message]="auth.isAdmin() ? 'Create a module and a few topics in the Admin panel to get started.' : 'Your first lessons are on the way. Check back soon!'">
+    @if (auth.isAdmin()) { <a [routerLink]="routes.admin" class="btn-primary">Open Admin</a> }
+  </app-empty-state>
+} @else {
+  <div class="grid gap-4 lg:grid-cols-3">
+    <!-- Continue learning -->
+    <div class="card relative overflow-hidden p-6 lg:col-span-2">
+      <div class="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full bg-primary/20 blur-3xl"></div>
+      @if (continueTopic(); as c) {
+        <p class="flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-primary-500 dark:text-primary-300">
+          <app-icon name="play" [size]="12" /> {{ c.resume ? 'Continue where you left off' : 'Up next' }}
+        </p>
+        <h2 class="mt-3 text-xl font-bold tracking-tight sm:text-2xl">{{ c.topic.title }}</h2>
+        @if (c.topic.description) {
+          <p class="mt-2 line-clamp-2 text-slate-500 dark:text-slate-400">{{ c.topic.description }}</p>
+        }
+        <div class="mt-6 flex flex-wrap items-center gap-4">
+          <a [routerLink]="[routes.topics, c.topic.slug]" class="btn-primary">{{ c.resume ? 'Resume' : 'Start' }} <app-icon name="chevron-right" [size]="16" /></a>
+          <span class="flex items-center gap-1 text-sm text-slate-400"><app-icon name="clock" [size]="14" /> {{ c.topic.est_minutes }} min</span>
+        </div>
+      } @else {
+        <p class="font-mono text-xs uppercase tracking-widest text-emerald-500">all caught up</p>
+        <h2 class="mt-3 text-xl font-bold sm:text-2xl">You've completed every topic 🎉</h2>
+        <p class="mt-2 text-slate-500 dark:text-slate-400">New topics will show up here when they're published.</p>
+        <a [routerLink]="routes.topics" class="btn-ghost mt-6 border border-slate-200 dark:border-surface-dark-border">Review topics</a>
+      }
+    </div>
+
+    <!-- Overall progress -->
+    <div class="card flex flex-col items-center justify-center p-6">
+      <app-progress-ring [value]="overall().percent" />
+      <div class="mt-5 grid w-full grid-cols-2 gap-3 text-center">
+        <div class="rounded-control bg-slate-100 p-3 dark:bg-white/5">
+          <p class="font-mono text-lg font-bold">{{ overall().completed }}<span class="text-sm text-slate-400">/{{ overall().total }}</span></p>
+          <p class="text-[11px] uppercase tracking-wider text-slate-400">topics</p>
+        </div>
+        <div class="rounded-control bg-slate-100 p-3 dark:bg-white/5">
+          <p class="font-mono text-lg font-bold">{{ minutesLeft() }}<span class="text-sm text-slate-400">m</span></p>
+          <p class="text-[11px] uppercase tracking-wider text-slate-400">to go</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Per module -->
+    <div class="card p-6 lg:col-span-3">
+      <div class="mb-5 flex items-center justify-between">
+        <h2 class="font-semibold">Progress by module</h2>
+        <a [routerLink]="routes.topics" class="link text-sm">All topics →</a>
+      </div>
+      <div class="space-y-5">
+        @for (m of moduleStats(); track m.id) {
+          <div>
+            <div class="mb-2 flex items-baseline justify-between gap-3 text-sm">
+              <span class="truncate font-medium">{{ m.title }}</span>
+              <span class="shrink-0 font-mono text-xs text-slate-400">{{ m.completed }}/{{ m.total }} · {{ m.percent }}%</span>
+            </div>
+            <app-progress-bar [value]="m.percent" />
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+}

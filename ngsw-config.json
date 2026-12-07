@@ -26,5 +26,32 @@
         ]
       }
     }
+  ],
+  "dataGroups": [
+    {
+      "name": "lesson-content",
+      "urls": [
+        "https://*.supabase.co/rest/v1/modules*",
+        "https://*.supabase.co/rest/v1/topics*",
+        "https://*.supabase.co/rest/v1/topic_blocks*"
+      ],
+      "cacheConfig": {
+        "strategy": "freshness",
+        "maxSize": 100,
+        "maxAge": "7d",
+        "timeout": "5s"
+      }
+    },
+    {
+      "name": "youtube-thumbnails",
+      "urls": [
+        "https://i.ytimg.com/**"
+      ],
+      "cacheConfig": {
+        "strategy": "performance",
+        "maxSize": 100,
+        "maxAge": "30d"
+      }
+    }
   ]
 }

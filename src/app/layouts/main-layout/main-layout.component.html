@@ -1,0 +1,83 @@
+<div class="min-h-dvh lg:flex">
+  <!-- ============ Desktop sidebar ============ -->
+  <aside class="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-slate-200 bg-white/60 px-4 py-5 backdrop-blur dark:border-surface-dark-border dark:bg-surface-dark-card/40 lg:flex">
+    <a routerLink="/dashboard" class="px-2"><app-logo /></a>
+
+    <nav class="mt-8 flex flex-1 flex-col gap-1" aria-label="Main">
+      @for (item of navItems(); track item.path) {
+        @if (item.comingSoon) {
+          <button type="button" (click)="soon(item)"
+                  class="flex items-center gap-3 rounded-control px-3 py-2.5 text-sm font-medium text-slate-400 transition hover:bg-slate-100 dark:text-slate-500 dark:hover:bg-white/5">
+            <app-icon [name]="item.icon" />
+            <span class="flex-1 text-left">{{ item.label }}</span>
+            <span class="rounded-full bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] dark:bg-white/5">soon</span>
+          </button>
+        } @else {
+          <a [routerLink]="item.path" routerLinkActive="!bg-primary/10 !text-primary-600 dark:!text-primary-300"
+             class="flex items-center gap-3 rounded-control px-3 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/5">
+            <app-icon [name]="item.icon" />
+            {{ item.label }}
+          </a>
+        }
+      }
+    </nav>
+
+    <div class="mt-4 flex items-center gap-3 rounded-card border border-slate-200 p-3 dark:border-surface-dark-border">
+      <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary to-secondary text-xs font-bold text-white">{{ initials() }}</span>
+      <div class="min-w-0 flex-1">
+        <p class="truncate text-sm font-semibold">{{ displayName() }}</p>
+        <p class="font-mono text-[11px] text-slate-400">{{ auth.isAdmin() ? 'admin' : 'learner' }}</p>
+      </div>
+      <button type="button" class="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-rose-500 dark:hover:bg-white/5"
+              (click)="auth.signOut()" aria-label="Log out" title="Log out"><app-icon name="logout" /></button>
+    </div>
+  </aside>
+
+  <!-- ============ Mobile top bar ============ -->
+  <header class="sticky top-0 z-40 flex items-center justify-between border-b border-slate-200 bg-surface-light/85 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur dark:border-surface-dark-border dark:bg-surface-dark/85 lg:hidden">
+    <a routerLink="/dashboard"><app-logo /></a>
+    <div class="relative" data-user-menu>
+      <button type="button" (click)="menuOpen.set(!menuOpen())" aria-label="Account menu"
+              class="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-primary to-secondary text-xs font-bold text-white">{{ initials() }}</button>
+      @if (menuOpen()) {
+        <div class="card absolute right-0 top-11 w-56 animate-toast-in p-2 shadow-xl">
+          <div class="border-b border-slate-200 px-3 pb-2 pt-1 dark:border-surface-dark-border">
+            <p class="truncate text-sm font-semibold">{{ displayName() }}</p>
+            <p class="truncate text-xs text-slate-400">{{ auth.user()?.email }}</p>
+          </div>
+          <button type="button" (click)="auth.signOut()"
+                  class="mt-1 flex w-full items-center gap-2 rounded-control px-3 py-2 text-sm text-rose-500 hover:bg-rose-500/10">
+            <app-icon name="logout" [size]="16" /> Log out
+          </button>
+        </div>
+      }
+    </div>
+  </header>
+
+  <!-- ============ Page content ============ -->
+  <main class="min-w-0 flex-1 pb-24 lg:pb-10">
+    <div class="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-10 lg:py-10">
+      <router-outlet />
+    </div>
+  </main>
+
+  <!-- ============ Mobile bottom nav ============ -->
+  <nav class="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/90 pb-[env(safe-area-inset-bottom)] backdrop-blur dark:border-surface-dark-border dark:bg-surface-dark-card/90 lg:hidden" aria-label="Main">
+    <div class="mx-auto flex max-w-md">
+      @for (item of mobileItems(); track item.path) {
+        @if (item.comingSoon) {
+          <button type="button" (click)="soon(item)" class="flex flex-1 flex-col items-center gap-1 py-2.5 text-[11px] font-medium text-slate-400 dark:text-slate-500">
+            <app-icon [name]="item.icon" [size]="20" />
+            {{ item.label.split(' ')[0] }}
+          </button>
+        } @else {
+          <a [routerLink]="item.path" routerLinkActive="!text-primary-500 dark:!text-primary-300"
+             class="flex flex-1 flex-col items-center gap-1 py-2.5 text-[11px] font-medium text-slate-500 transition dark:text-slate-400">
+            <app-icon [name]="item.icon" [size]="20" />
+            {{ item.label }}
+          </a>
+        }
+      }
+    </div>
+  </nav>
+</div>

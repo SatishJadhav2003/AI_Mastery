@@ -44,9 +44,13 @@ create policy "Users update own profile"
   using (auth.uid() = id)
   with check (auth.uid() = id);
 
+-- Table privileges (newer Supabase projects don't grant these automatically).
 -- Users may only change these columns — never is_admin or email.
-revoke update on public.profiles from authenticated, anon;
+revoke all on public.profiles from anon;
+revoke update on public.profiles from authenticated;
+grant  select on public.profiles to authenticated;
 grant  update (full_name, avatar_url) on public.profiles to authenticated;
+grant  execute on function public.is_admin() to authenticated;
 
 -- ---------- Auto-create a profile for every new sign-up ----------
 create or replace function public.handle_new_user()

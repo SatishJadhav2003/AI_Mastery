@@ -1,0 +1,60 @@
+@let b = block();
+<div class="card overflow-hidden" [style.border-color]="dirty() ? 'rgb(99 102 241 / 0.6)' : null" (keydown)="onKeydown($event)">
+  <!-- Header -->
+  <div class="flex items-center gap-2 border-b border-slate-200 px-4 py-2.5 dark:border-surface-dark-border">
+    <span class="flex h-7 w-7 items-center justify-center rounded-md bg-primary/10 text-primary-500 dark:text-primary-300">
+      <app-icon [name]="meta[b.type].icon" [size]="15" />
+    </span>
+    <span class="text-sm font-semibold">{{ meta[b.type].label }}</span>
+    <span class="font-mono text-xs text-slate-400">#{{ index() + 1 }}</span>
+    @if (dirty()) { <span class="rounded-full bg-primary/10 px-2 py-0.5 font-mono text-[10px] text-primary-500 dark:text-primary-300">unsaved</span> }
+    <div class="ml-auto flex items-center gap-0.5">
+      @if (b.type !== 'video') {
+        <button type="button" class="btn-ghost px-2 py-1 text-xs" (click)="preview.set(!preview())">
+          <app-icon [name]="preview() ? 'edit' : 'eye'" [size]="14" /> {{ preview() ? 'Edit' : 'Preview' }}
+        </button>
+      }
+      <button type="button" class="btn-ghost p-1.5" (click)="move.emit(-1)" [disabled]="isFirst()" aria-label="Move block up"><app-icon name="up" [size]="14" /></button>
+      <button type="button" class="btn-ghost p-1.5" (click)="move.emit(1)" [disabled]="isLast()" aria-label="Move block down"><app-icon name="down" [size]="14" /></button>
+      <button type="button" class="btn-ghost p-1.5 hover:!text-rose-500" (click)="remove.emit()" aria-label="Delete block"><app-icon name="trash" [size]="14" /></button>
+    </div>
+  </div>
+
+  <!-- Body -->
+  <div class="space-y-3 p-4">
+    <input class="form-input" [ngModel]="title()" (ngModelChange)="title.set($event)"
+           [placeholder]="b.type === 'video' ? 'Caption (optional), e.g. “Intro to LLMs — Andrej Karpathy”' : b.type === 'notes' ? 'Heading (optional, default “Quick notes”)' : 'Section heading (optional)'" />
+
+    @if (b.type === 'video') {
+      <input class="form-input font-mono" [ngModel]="videoInput()" (ngModelChange)="videoInput.set($event)"
+             placeholder="https://www.youtube.com/watch?v=..." [class.is-invalid]="videoInput() && !videoId()" />
+      @if (videoInput() && !videoId()) {
+        <p class="form-error !mt-1">That doesn't look like a YouTube link.</p>
+      }
+      @if (videoId(); as id) {
+        <div class="mx-auto max-w-md"><app-youtube-player [videoId]="id" [title]="title() || null" /></div>
+      }
+    } @else if (preview()) {
+      <div class="min-h-[8rem] rounded-control border border-dashed border-slate-300 p-4 dark:border-surface-dark-border">
+        @if (content().trim()) { <app-markdown-viewer [content]="content()" [compact]="b.type === 'notes'" /> }
+        @else { <p class="text-sm text-slate-400">Nothing to preview yet.</p> }
+      </div>
+    } @else {
+      <textarea class="form-input min-h-[10rem] resize-y font-mono text-[13px] leading-relaxed" [rows]="b.type === 'notes' ? 6 : 12"
+                [ngModel]="content()" (ngModelChange)="content.set($event)"
+                [placeholder]="b.type === 'notes' ? '- Key point one\n- Key point two' : 'Write your explanation in Markdown…'"></textarea>
+    }
+    <p class="text-xs text-slate-400">{{ meta[b.type].hint }}</p>
+  </div>
+
+  <!-- Footer -->
+  @if (dirty()) {
+    <div class="flex items-center justify-end gap-2 border-t border-slate-200 bg-slate-50 px-4 py-2.5 dark:border-surface-dark-border dark:bg-white/[0.02]">
+      <span class="mr-auto hidden font-mono text-[11px] text-slate-400 sm:block">⌘/Ctrl + S to save</span>
+      <button type="button" class="btn-ghost px-3 py-1.5 text-xs" (click)="discard()">Discard</button>
+      <button type="button" class="btn-primary px-3 py-1.5 text-xs" (click)="submit()" [disabled]="!canSave()">
+        {{ saving() ? 'Saving…' : 'Save block' }}
+      </button>
+    </div>
+  }
+</div>
