@@ -5,8 +5,9 @@ Angular 18 + Supabase + Tailwind CSS. Installable PWA (same link for web and pho
 ## Setup
 
 1. `npm install`
-2. Add your Supabase **Project URL** and **anon key** (Dashboard → Project Settings → API) to
-   `src/environments/environment.ts` and `src/environments/environment.development.ts`.
+2. Copy `src/environments/environment.example.ts` to `environment.ts` (set `production: true`) and
+   `environment.development.ts` in the same folder, then fill in your Supabase **Project URL** and
+   **publishable key** (Dashboard → Project Settings → API). Both files are git-ignored.
 3. In Supabase → SQL Editor, run `supabase/migrations/001_profiles.sql`.
 4. `npm start` → http://localhost:4200
 5. Sign up in the app, then make yourself admin in the SQL Editor:
