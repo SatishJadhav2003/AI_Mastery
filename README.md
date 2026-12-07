@@ -10,7 +10,8 @@ Angular 18 + Supabase + Tailwind CSS. Installable PWA (same link for web and pho
    **publishable key** (Dashboard → Project Settings → API). Both files are git-ignored.
 3. In Supabase → SQL Editor, run the files in `supabase/migrations/` in order:
    `001_profiles.sql`, `002_topics.sql`, optionally `003_seed_sample.sql` (sample module with 2 topics),
-   and `004_grants.sql` (table permissions for signed-in users).
+   `004_grants.sql` (table permissions for signed-in users), `005_interview.sql` (Phase 3),
+   and optionally `006_seed_questions.sql` (sample interview questions).
 4. `npm start` → http://localhost:4200
 5. Sign up in the app, then make yourself admin in the SQL Editor:
    ```sql
@@ -19,6 +20,19 @@ Angular 18 + Supabase + Tailwind CSS. Installable PWA (same link for web and pho
 
 Email confirmation is controlled in Supabase → Authentication → Sign In / Providers → Email ("Confirm email").
 The app handles both: with it on, sign-up shows a "check your inbox" screen.
+
+## AI feedback (Grok) — Edge Function
+
+Learners' interview answers are graded by Grok (xAI) through the Supabase Edge Function
+`supabase/functions/ai-answer-feedback`. The xAI key lives only in Supabase secrets.
+
+1. Supabase → **Edge Functions** → **Deploy a new function** → **Via editor**.
+   Name it exactly `ai-answer-feedback`, paste `supabase/functions/ai-answer-feedback/index.ts`, deploy.
+2. Open the function's **Details / Settings** and turn **off** "Verify JWT" (the function checks the user's session itself).
+3. Supabase → **Edge Functions** → **Secrets** → add `XAI_API_KEY` = your key from console.x.ai.
+   Optional: `XAI_MODEL` (default `grok-4.20-0309-non-reasoning`), `AI_DAILY_LIMIT` (default `20`).
+
+CLI alternative: `supabase functions deploy ai-answer-feedback --no-verify-jwt` and `supabase secrets set XAI_API_KEY=...`.
 
 ## Folder structure
 

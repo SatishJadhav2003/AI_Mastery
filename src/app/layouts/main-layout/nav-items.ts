@@ -11,7 +11,7 @@ export interface NavItem {
 export const NAV_ITEMS: NavItem[] = [
   { label: 'Dashboard', icon: 'home', path: '/dashboard' },
   { label: 'Topics', icon: 'book', path: '/topics' },
-  { label: 'Interview Prep', icon: 'mic', path: '/interview', comingSoon: true },
+  { label: 'Interview Prep', icon: 'mic', path: '/interview' },
   { label: 'Tests', icon: 'clipboard', path: '/tests', comingSoon: true },
   { label: 'Admin', icon: 'shield', path: '/admin', adminOnly: true },
 ];

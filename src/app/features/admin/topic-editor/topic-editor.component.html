@@ -1,4 +1,4 @@
-<a [routerLink]="routes.admin" class="mb-4 inline-flex items-center gap-1 text-sm text-slate-400 hover:text-primary-400">
+<a [routerLink]="routes.admin" class="mb-4 inline-flex items-center gap-1 text-sm text-slate-500 dark:text-slate-400 hover:text-primary-600 dark:hover:text-primary-400">
   <app-icon name="chevron-left" [size]="14" /> All content
 </a>
 
@@ -16,7 +16,7 @@
   <div class="mb-6 flex flex-wrap items-center gap-3">
     <h1 class="min-w-0 flex-1 truncate text-2xl font-bold tracking-tight">{{ t.title }}</h1>
     <span class="rounded-full px-2.5 py-1 font-mono text-[11px] font-semibold uppercase"
-          [class]="t.is_published && isModulePublished(t.module_id) ? 'bg-emerald-500/10 text-emerald-500' : 'bg-amber-500/10 text-amber-500'">
+          [class]="t.is_published && isModulePublished(t.module_id) ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' : 'bg-amber-500/10 text-amber-600 dark:text-amber-400'">
       {{ t.is_published && isModulePublished(t.module_id) ? 'live' : 'not visible to learners' }}
     </span>
     <a [routerLink]="[routes.topics, t.slug]" target="_blank" class="btn-ghost border border-slate-200 px-3 py-1.5 text-xs dark:border-surface-dark-border">
@@ -28,7 +28,7 @@
     <!-- ===== Blocks ===== -->
     <div class="order-2 space-y-4 lg:order-1">
       <div class="flex items-center justify-between">
-        <h2 class="font-semibold">Content <span class="font-mono text-xs text-slate-400">({{ blocks().length }})</span></h2>
+        <h2 class="font-semibold">Content <span class="font-mono text-xs text-slate-500 dark:text-slate-400">({{ blocks().length }})</span></h2>
       </div>
 
       @for (b of blocks(); track b.id; let i = $index, first = $first, last = $last) {
@@ -40,7 +40,7 @@
       }
 
       <div class="rounded-card border border-dashed border-slate-300 p-3 dark:border-surface-dark-border">
-        <p class="mb-2 px-1 text-xs font-medium text-slate-400">Add block</p>
+        <p class="mb-2 px-1 text-xs font-medium text-slate-500 dark:text-slate-400">Add block</p>
         <div class="grid grid-cols-3 gap-2">
           @for (bt of blockTypes; track bt[0]) {
             <button type="button" (click)="addBlock(bt[0])"
@@ -50,6 +50,8 @@
           }
         </div>
       </div>
+
+      <div class="pt-6"><app-question-manager [topicId]="t.id" /></div>
     </div>
 
     <!-- ===== Topic details ===== -->
@@ -98,7 +100,7 @@
       <label class="flex cursor-pointer items-center justify-between rounded-control border border-slate-200 px-3.5 py-3 dark:border-surface-dark-border">
         <span>
           <span class="block text-sm font-medium">Published</span>
-          <span class="block text-xs text-slate-400">
+          <span class="block text-xs text-slate-500 dark:text-slate-400">
             @if (!isModulePublished(form.controls.module_id.value)) { Module is a draft — learners won't see it yet. }
             @else { Visible to learners when on. }
           </span>

@@ -21,6 +21,11 @@ export const routes: Routes = [
       },
       { path: 'topics', loadChildren: () => import('./features/topics/topics.routes').then((m) => m.TOPIC_ROUTES) },
       {
+        path: 'interview',
+        title: 'Interview Prep · AI Mastery',
+        loadComponent: () => import('./features/interview/interview-prep.component').then((m) => m.InterviewPrepComponent),
+      },
+      {
         path: 'admin',
         canActivate: [adminGuard],
         loadChildren: () => import('./features/admin/admin.routes').then((m) => m.ADMIN_ROUTES),

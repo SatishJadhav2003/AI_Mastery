@@ -12,6 +12,7 @@ import { slugify, SLUG_PATTERN } from '../../../core/utils/slugify';
 import { DifficultyBadgeComponent } from '../../../shared/components/difficulty-badge/difficulty-badge.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { IconComponent } from '../../../shared/components/icon/icon.component';
+import { AdminTabsComponent } from '../admin-tabs/admin-tabs.component';
 import { ModalComponent } from '../../../shared/components/modal/modal.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton/skeleton.component';
 
@@ -19,7 +20,7 @@ import { SkeletonComponent } from '../../../shared/components/skeleton/skeleton.
 @Component({
   selector: 'app-content-manager',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, IconComponent, ModalComponent, EmptyStateComponent, SkeletonComponent, DifficultyBadgeComponent],
+  imports: [ReactiveFormsModule, RouterLink, AdminTabsComponent, IconComponent, ModalComponent, EmptyStateComponent, SkeletonComponent, DifficultyBadgeComponent],
   templateUrl: './content-manager.component.html',
 })
 export class ContentManagerComponent implements OnInit {

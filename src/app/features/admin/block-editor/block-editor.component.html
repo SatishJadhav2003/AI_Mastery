@@ -6,7 +6,7 @@
       <app-icon [name]="meta[b.type].icon" [size]="15" />
     </span>
     <span class="text-sm font-semibold">{{ meta[b.type].label }}</span>
-    <span class="font-mono text-xs text-slate-400">#{{ index() + 1 }}</span>
+    <span class="font-mono text-xs text-slate-500 dark:text-slate-400">#{{ index() + 1 }}</span>
     @if (dirty()) { <span class="rounded-full bg-primary/10 px-2 py-0.5 font-mono text-[10px] text-primary-500 dark:text-primary-300">unsaved</span> }
     <div class="ml-auto flex items-center gap-0.5">
       @if (b.type !== 'video') {
@@ -37,20 +37,20 @@
     } @else if (preview()) {
       <div class="min-h-[8rem] rounded-control border border-dashed border-slate-300 p-4 dark:border-surface-dark-border">
         @if (content().trim()) { <app-markdown-viewer [content]="content()" [compact]="b.type === 'notes'" /> }
-        @else { <p class="text-sm text-slate-400">Nothing to preview yet.</p> }
+        @else { <p class="text-sm text-slate-500 dark:text-slate-400">Nothing to preview yet.</p> }
       </div>
     } @else {
       <textarea class="form-input min-h-[10rem] resize-y font-mono text-[13px] leading-relaxed" [rows]="b.type === 'notes' ? 6 : 12"
                 [ngModel]="content()" (ngModelChange)="content.set($event)"
                 [placeholder]="b.type === 'notes' ? '- Key point one\n- Key point two' : 'Write your explanation in Markdown…'"></textarea>
     }
-    <p class="text-xs text-slate-400">{{ meta[b.type].hint }}</p>
+    <p class="text-xs text-slate-500 dark:text-slate-400">{{ meta[b.type].hint }}</p>
   </div>
 
   <!-- Footer -->
   @if (dirty()) {
     <div class="flex items-center justify-end gap-2 border-t border-slate-200 bg-slate-50 px-4 py-2.5 dark:border-surface-dark-border dark:bg-white/[0.02]">
-      <span class="mr-auto hidden font-mono text-[11px] text-slate-400 sm:block">⌘/Ctrl + S to save</span>
+      <span class="mr-auto hidden font-mono text-[11px] text-slate-500 dark:text-slate-400 sm:block">⌘/Ctrl + S to save</span>
       <button type="button" class="btn-ghost px-3 py-1.5 text-xs" (click)="discard()">Discard</button>
       <button type="button" class="btn-primary px-3 py-1.5 text-xs" (click)="submit()" [disabled]="!canSave()">
         {{ saving() ? 'Saving…' : 'Save block' }}

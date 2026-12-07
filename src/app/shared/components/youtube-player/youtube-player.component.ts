@@ -15,7 +15,7 @@ import { IconComponent } from '../icon/icon.component';
   template: `
     <div class="relative aspect-video w-full overflow-hidden rounded-card border border-slate-200 bg-black dark:border-surface-dark-border">
       @if (!valid()) {
-        <div class="flex h-full items-center justify-center text-sm text-slate-400">Invalid video</div>
+        <div class="flex h-full items-center justify-center text-sm text-slate-500 dark:text-slate-400">Invalid video</div>
       } @else if (playing()) {
         <iframe class="absolute inset-0 h-full w-full" [src]="embedUrl()" [title]="title() || 'YouTube video'"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"

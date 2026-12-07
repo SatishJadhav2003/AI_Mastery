@@ -1,0 +1,167 @@
+@let q = question();
+@let s = qs();
+<article class="card overflow-hidden" [class]="newReview() ? 'ring-2 ring-emerald-500/40' : ''">
+  <!-- Header -->
+  <div class="group flex items-start gap-3 px-4 py-3.5 sm:px-5 sm:py-4" [class.cursor-pointer]="!focusMode()" (click)="toggle()">
+    @if (index() !== null) {
+      <span class="mt-px w-6 shrink-0 font-mono text-sm font-semibold text-slate-400 dark:text-slate-500">{{ index()! + 1 }}.</span>
+    }
+    <div class="min-w-0 flex-1">
+      @if (context()) { <p class="mb-0.5 truncate text-xs text-slate-500 dark:text-slate-400">{{ context() }}</p> }
+      <h3 class="font-semibold leading-snug text-slate-900 dark:text-white" [class]="focusMode() ? 'text-lg' : 'text-[15px]'">{{ q.question }}</h3>
+      <!-- One quiet meta line: difficulty · type · status -->
+      <p class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
+        <span class="inline-flex items-center gap-1.5">
+          <span class="h-1.5 w-1.5 rounded-full" [class]="difficultyDot[q.difficulty]"></span>
+          <span class="capitalize">{{ q.difficulty }}</span>
+        </span>
+        <span aria-hidden="true">·</span>
+        <span class="capitalize">{{ q.type.replace('-', ' ') }}</span>
+        @if (status() !== 'not_started') {
+          <span aria-hidden="true">·</span>
+          <span class="font-medium" [class]="statusTone[status()]">{{ statusLabel[status()] }}</span>
+        }
+        @if (newReview()) {
+          <span class="inline-flex items-center gap-1 font-semibold text-emerald-600 dark:text-emerald-400">
+            <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500"></span> New review
+          </span>
+        }
+      </p>
+    </div>
+    <button type="button" (click)="$event.stopPropagation(); toggleBookmark()"
+            class="-m-1 rounded-md p-1.5 transition hover:bg-slate-100 dark:hover:bg-white/5"
+            [class]="s.bookmarked ? 'text-amber-500' : 'text-slate-300 hover:text-slate-500 dark:text-slate-600 dark:hover:text-slate-400'"
+            [attr.aria-label]="s.bookmarked ? 'Remove bookmark' : 'Bookmark question'" [attr.aria-pressed]="s.bookmarked">
+      <svg width="17" height="17" viewBox="0 0 24 24" [attr.fill]="s.bookmarked ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9L12 3z" />
+      </svg>
+    </button>
+    @if (!focusMode()) {
+      <app-icon name="chevron-down" [size]="17" class="mt-0.5 text-slate-400 transition-transform" [class.rotate-180]="expanded()" />
+    }
+  </div>
+
+  @if (expanded()) {
+    <div class="space-y-4 border-t border-slate-100 p-4 dark:border-surface-dark-border sm:p-5">
+      @if (q.note || q.tags.length) {
+        <p class="text-xs text-slate-500 dark:text-slate-400">
+          @if (q.note) { <span>💡 {{ q.note }}</span> }
+          @if (q.note && q.tags.length) { <span class="mx-1.5">·</span> }
+          @if (q.tags.length) { <span class="font-mono">{{ tagLine() }}</span> }
+        </p>
+      }
+
+      <!-- Your answer + reference -->
+      <div class="grid gap-4" [class]="showReference() && hasDraft() ? 'md:grid-cols-2' : ''">
+        <div>
+          <div class="mb-1.5 flex items-center justify-between">
+            <label class="text-sm font-medium" [attr.for]="'ans-' + q.id">Your answer <span class="font-normal text-slate-500 dark:text-slate-400">(optional)</span></label>
+            <span class="font-mono text-[11px] text-slate-500 dark:text-slate-400">
+              @switch (saveState()) { @case ('saving') { saving… } @case ('saved') { saved ✓ } }
+            </span>
+          </div>
+          <textarea [id]="'ans-' + q.id" class="form-input min-h-[9rem] resize-y leading-relaxed" [rows]="focusMode() ? 8 : 6"
+                    placeholder="Answer as you would in an interview…" [value]="draft()"
+                    (input)="onDraft($any($event.target).value)" (blur)="flushSave()"></textarea>
+        </div>
+
+        @if (showReference()) {
+          <div class="rounded-card border border-secondary/30 bg-secondary/5 p-4">
+            <p class="mb-2 font-mono text-xs font-semibold uppercase tracking-widest text-secondary-700 dark:text-secondary-400">Reference answer</p>
+            @if (q.answer.trim()) { <app-markdown-viewer [content]="q.answer" [compact]="true" /> }
+            @else { <p class="text-sm text-slate-500 dark:text-slate-400">No reference answer added yet.</p> }
+          </div>
+        }
+      </div>
+
+      <!-- Actions -->
+      <div class="flex flex-wrap items-center gap-2">
+        @if (!showReference()) {
+          <button type="button" class="btn-ghost border border-slate-200 dark:border-surface-dark-border" (click)="reveal()">
+            <app-icon name="eye" [size]="16" /> Reveal answer
+          </button>
+        } @else {
+          <button type="button" class="btn-ghost" (click)="showReference.set(false)"><app-icon name="eye-off" [size]="16" /> Hide answer</button>
+        }
+        <button type="button" class="btn-primary" (click)="submit()" [disabled]="!canSubmit()"
+                [title]="canSubmit() ? '' : 'Write at least ' + minChars + ' characters to submit'">
+          <app-icon name="send" [size]="15" />
+          {{ submitting() ? 'Submitting…' : status() === 'awaiting_review' || status() === 'reviewed' ? 'Resubmit for review' : 'Submit for review' }}
+        </button>
+        @if (hasDraft() && draft().trim().length < minChars) {
+          <span class="text-xs text-slate-500 dark:text-slate-400">{{ minChars - draft().trim().length }} more characters to submit</span>
+        }
+      </div>
+
+      <!-- Self rating -->
+      @if (showReference()) {
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-sm text-slate-500 dark:text-slate-400">How did you do?</span>
+          @for (r of ratings; track r.value) {
+            <button type="button" (click)="rate(r.value)"
+                    class="rounded-full border px-3 py-1.5 text-sm transition"
+                    [class]="s.answer?.self_rating === r.value ? 'border-primary bg-primary/10 font-semibold text-primary-700 dark:text-primary-300' : 'border-slate-200 text-slate-600 hover:border-primary/50 dark:border-surface-dark-border dark:text-slate-300'">
+              {{ r.emoji }} {{ r.label }}
+            </button>
+          }
+        </div>
+      }
+
+      <!-- AI feedback -->
+      @if (aiLoading()) {
+        <div class="flex items-center gap-3 rounded-card border border-primary/30 bg-primary/5 p-4 text-sm">
+          <svg class="h-4 w-4 animate-spin text-primary" fill="none" viewBox="0 0 24 24" aria-hidden="true"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" /><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" /></svg>
+          AI is reviewing your answer…
+        </div>
+      } @else if (aiError()) {
+        <div class="flex flex-wrap items-center gap-3 rounded-card border border-rose-500/30 bg-rose-500/5 p-4 text-sm text-rose-600 dark:text-rose-300">
+          <span class="flex-1">{{ aiError() }}</span>
+          <button type="button" class="btn-ghost px-3 py-1.5 text-xs" (click)="getAiFeedback()">Try again</button>
+        </div>
+      }
+      @if (s.ai; as ai) {
+        <section class="rounded-card border border-primary/30 bg-primary/[0.04] p-4 sm:p-5">
+          <div class="mb-3 flex flex-wrap items-center gap-2">
+            <span class="flex items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-widest text-primary-700 dark:text-primary-300"><app-icon name="bot" [size]="15" /> AI feedback</span>
+            <span class="rounded-full px-2.5 py-0.5 font-mono text-sm font-bold" [class]="scoreTone()">{{ ai.score }}/10</span>
+            @if (aiOutdated()) { <span class="text-xs text-slate-500 dark:text-slate-400">· for an earlier version of your answer</span> }
+          </div>
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div>
+              <p class="mb-1.5 text-xs font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">What you got right</p>
+              <ul class="space-y-1 text-sm">
+                @for (x of ai.strengths; track $index) { <li class="flex gap-2"><span class="text-emerald-500">✓</span>{{ x }}</li> } @empty { <li class="text-slate-500 dark:text-slate-400">—</li> }
+              </ul>
+            </div>
+            <div>
+              <p class="mb-1.5 text-xs font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400">Missing or unclear</p>
+              <ul class="space-y-1 text-sm">
+                @for (x of ai.gaps; track $index) { <li class="flex gap-2"><span class="text-amber-500">!</span>{{ x }}</li> } @empty { <li class="text-slate-500 dark:text-slate-400">Nothing major — nice.</li> }
+              </ul>
+            </div>
+          </div>
+          @if (ai.improved_answer) {
+            <details class="mt-4 group">
+              <summary class="cursor-pointer text-sm font-semibold text-primary-700 dark:text-primary-300">How to say it in an interview</summary>
+              <div class="mt-2"><app-markdown-viewer [content]="ai.improved_answer" [compact]="true" /></div>
+            </details>
+          }
+        </section>
+      }
+
+      <!-- Admin review -->
+      @if (s.review; as review) {
+        <section class="rounded-card border border-emerald-500/30 bg-emerald-500/[0.04] p-4 sm:p-5">
+          <div class="mb-2 flex flex-wrap items-center gap-2">
+            <span class="font-mono text-xs font-semibold uppercase tracking-widest text-emerald-700 dark:text-emerald-400">Mentor review</span>
+            <span class="rounded-full bg-emerald-500/15 px-2 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">{{ reviewRatingLabel() }}</span>
+            @if (status() === 'awaiting_review') { <span class="text-xs text-slate-500 dark:text-slate-400">· for your previous submission</span> }
+          </div>
+          <app-markdown-viewer [content]="review.feedback" [compact]="true" />
+        </section>
+      } @else if (status() === 'awaiting_review') {
+        <p class="text-sm text-slate-500 dark:text-slate-400">⏳ Waiting for your mentor's review.</p>
+      }
+    </div>
+  }
+</article>

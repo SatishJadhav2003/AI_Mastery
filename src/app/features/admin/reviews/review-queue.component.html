@@ -1,0 +1,91 @@
+<app-admin-tabs />
+
+<div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+  <div>
+    <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">{{ question() ? 'Answers to a question' : 'Review queue' }}</h1>
+    <p class="mt-1 text-slate-500 dark:text-slate-400">
+      @if (question()) { Every learner answer to this question. <a [routerLink]="routes.adminReviews" class="link">Back to queue</a> }
+      @else { Answers learners submitted for your review. AI feedback is attached automatically. }
+    </p>
+  </div>
+  @if (!question()) {
+    <div class="flex gap-1 rounded-control bg-slate-100 p-1 dark:bg-white/5">
+      @for (t of ['awaiting', 'reviewed', 'all']; track t) {
+        <button type="button" (click)="tab.set($any(t))" class="rounded-md px-3 py-1.5 text-sm font-medium capitalize"
+                [class]="tab() === t ? 'bg-white text-slate-900 shadow-sm dark:bg-surface-dark-card dark:text-white' : 'text-slate-500 dark:text-slate-400'">
+          {{ t }} @if (t === 'awaiting' && awaitingCount()) { <span class="ml-1 font-mono text-xs">({{ awaitingCount() }})</span> }
+        </button>
+      }
+    </div>
+  }
+</div>
+
+@if (loading()) {
+  <div class="space-y-3">@for (i of [1, 2, 3]; track i) { <app-skeleton class="h-20" rounded="card" /> }</div>
+} @else {
+  <div class="space-y-3">
+    @for (i of visible(); track key(i)) {
+      @let open = openKey() === key(i);
+      <article class="card overflow-hidden">
+        <button type="button" class="flex w-full items-start gap-3 p-4 text-left" (click)="toggle(i)" [attr.aria-expanded]="open">
+          <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary to-secondary text-xs font-bold text-white">{{ learner(i).slice(0, 2).toUpperCase() }}</span>
+          <span class="min-w-0 flex-1">
+            <span class="flex flex-wrap items-center gap-2 text-sm">
+              <span class="font-semibold">{{ learner(i) }}</span>
+              @if (i.submitted_for_review_at) { <span class="font-mono text-[11px] text-slate-500 dark:text-slate-400">{{ i.submitted_for_review_at | date: 'MMM d, h:mm a' }}</span> }
+              @if (isAwaiting(i)) { <span class="rounded-full bg-amber-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-amber-600 dark:text-amber-400">awaiting</span> }
+              @else if (i.review) { <span class="rounded-full bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">reviewed · {{ ratingLabel(i.review.rating) }}</span> }
+              @if (i.ai) { <span class="rounded-full bg-primary/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-primary-700 dark:text-primary-300">AI {{ i.ai.score }}/10</span> }
+            </span>
+            <span class="mt-1 line-clamp-2 block text-sm text-slate-600 dark:text-slate-300">{{ i.question?.question }}</span>
+          </span>
+          <app-icon name="chevron-down" [size]="18" class="mt-1 text-slate-400 transition-transform" [class.rotate-180]="open" />
+        </button>
+
+        @if (open) {
+          <div class="space-y-4 border-t border-slate-200 p-4 dark:border-surface-dark-border">
+            <div class="grid gap-4 md:grid-cols-2">
+              <div class="rounded-card border border-slate-200 p-4 dark:border-surface-dark-border">
+                <p class="mb-2 font-mono text-xs font-semibold uppercase tracking-widest text-slate-500 dark:text-slate-400">
+                  {{ learner(i) }}'s answer @if (selfRating(i)) { <span class="ml-1 normal-case tracking-normal">· self: {{ selfRating(i) }}</span> }
+                </p>
+                <p class="whitespace-pre-wrap text-sm leading-relaxed">{{ i.answer_text }}</p>
+              </div>
+              <div class="rounded-card border border-secondary/30 bg-secondary/5 p-4">
+                <p class="mb-2 font-mono text-xs font-semibold uppercase tracking-widest text-secondary-700 dark:text-secondary-400">Reference answer</p>
+                <app-markdown-viewer [content]="i.question?.answer ?? ''" [compact]="true" />
+              </div>
+            </div>
+
+            @if (i.ai; as ai) {
+              <div class="rounded-card border border-primary/30 bg-primary/[0.04] p-4 text-sm">
+                <p class="mb-2 flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-widest text-primary-700 dark:text-primary-300"><app-icon name="bot" [size]="14" /> AI feedback · {{ ai.score }}/10</p>
+                <div class="grid gap-3 sm:grid-cols-2">
+                  <ul class="space-y-1">@for (x of ai.strengths; track $index) { <li>✓ {{ x }}</li> }</ul>
+                  <ul class="space-y-1">@for (x of ai.gaps; track $index) { <li class="text-amber-700 dark:text-amber-300">! {{ x }}</li> }</ul>
+                </div>
+              </div>
+            }
+
+            <div class="space-y-3">
+              <p class="text-sm font-semibold">Your review</p>
+              <app-markdown-editor [ngModel]="feedback()" (ngModelChange)="feedback.set($event)" [rows]="5" placeholder="What was good, what to improve, how you'd phrase it…" />
+              <div class="flex flex-wrap items-center gap-2">
+                @for (r of ratings; track r.value) {
+                  <button type="button" (click)="rating.set(r.value)" class="rounded-full border px-3 py-1.5 text-sm"
+                          [class]="rating() === r.value ? 'border-primary bg-primary/10 font-semibold text-primary-700 dark:text-primary-300' : 'border-slate-200 text-slate-600 dark:border-surface-dark-border dark:text-slate-300'">{{ r.label }}</button>
+                }
+                <button type="button" class="btn-primary ml-auto" (click)="saveReview(i)" [disabled]="saving()">
+                  {{ saving() ? 'Sending…' : i.review ? 'Update review' : 'Send review' }}
+                </button>
+              </div>
+            </div>
+          </div>
+        }
+      </article>
+    } @empty {
+      <app-empty-state icon="inbox" [title]="question() ? 'No answers yet' : tab() === 'awaiting' ? 'All caught up' : 'Nothing here yet'"
+                       [message]="question() ? 'No learner has written an answer to this question.' : tab() === 'awaiting' ? 'No answers are waiting for your review.' : 'Submitted answers will appear here.'" />
+    }
+  </div>
+}

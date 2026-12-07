@@ -1,7 +1,7 @@
 <div class="card p-6 sm:p-8">
   @if (confirmationSentTo(); as sentTo) {
     <div class="text-center">
-      <span class="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-card bg-secondary/10 text-secondary-400">
+      <span class="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-card bg-secondary/10 text-secondary-600 dark:text-secondary-400">
         <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
           <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l9 6 9-6M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
         </svg>
@@ -49,7 +49,7 @@
                  autocomplete="new-password" placeholder="At least 8 characters" class="form-input pr-11"
                  [class.is-invalid]="invalid('password')" />
           <button type="button" (click)="showPassword.set(!showPassword())"
-                  class="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                  class="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
                   [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'">
             <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
               @if (showPassword()) {
@@ -72,7 +72,7 @@
                         : 'bg-slate-200 dark:bg-surface-dark-border'"></span>
               }
             </div>
-            <span class="w-16 text-right font-mono text-[11px] text-slate-400">{{ strengthLabel() }}</span>
+            <span class="w-16 text-right font-mono text-[11px] text-slate-500 dark:text-slate-400">{{ strengthLabel() }}</span>
           </div>
         }
         @if (invalid('password')) {

@@ -18,7 +18,7 @@ import { IconComponent } from '../icon/icon.component';
              [class]="size() === 'lg' ? 'sm:max-w-2xl' : 'sm:max-w-md'">
           <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4 dark:border-surface-dark-border">
             <h2 class="text-base font-semibold">{{ title() }}</h2>
-            <button type="button" class="-m-1 rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-white/5"
+            <button type="button" class="-m-1 rounded-md p-1 text-slate-500 dark:text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-white/5"
                     (click)="closed.emit()" aria-label="Close"><app-icon name="x" /></button>
           </div>
           <div class="overflow-y-auto px-5 py-4"><ng-content /></div>

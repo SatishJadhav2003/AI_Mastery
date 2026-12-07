@@ -21,6 +21,8 @@ export class AuthService {
   readonly profile = signal<Profile | null>(null);
 
   readonly user = computed(() => this.session()?.user ?? null);
+  /** Changes only when a different user signs in/out (not on token refresh or tab focus). */
+  readonly userId = computed(() => this.session()?.user.id ?? null);
   readonly isLoggedIn = computed(() => !!this.session());
   readonly isAdmin = computed(() => !!this.profile()?.is_admin);
 
@@ -44,7 +46,8 @@ export class AuthService {
       this.session.set(session);
       if (!session) {
         this.profile.set(null);
-      } else if (event === 'SIGNED_IN' || event === 'USER_UPDATED') {
+      } else if (event === 'USER_UPDATED' || (event === 'SIGNED_IN' && this.profile()?.id !== session.user.id)) {
+        // Supabase also emits SIGNED_IN when the tab regains focus — only reload for a new user.
         // Don't await Supabase calls inside this callback (can deadlock the auth lock).
         setTimeout(() => this.loadProfile(session.user.id));
       }

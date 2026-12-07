@@ -3,6 +3,8 @@ import { RouterLink } from '@angular/router';
 import { APP_ROUTES } from '../../core/constants/routes.const';
 import { AuthService } from '../../core/services/auth.service';
 import { CatalogService } from '../../core/services/catalog.service';
+import { InterviewService } from '../../core/services/interview.service';
+import { questionStatus } from '../../core/models';
 import { ProgressService } from '../../core/services/progress.service';
 import { ToastService } from '../../core/services/toast.service';
 import { errorMessage } from '../../core/utils/error-message';
@@ -24,6 +26,8 @@ export class DashboardComponent implements OnInit {
   private catalog = inject(CatalogService);
   private progress = inject(ProgressService);
   private toast = inject(ToastService);
+  readonly interview = inject(InterviewService);
+  readonly awaitingReview = signal(0);
   readonly routes = APP_ROUTES;
   readonly loading = signal(true);
 
@@ -57,9 +61,30 @@ export class DashboardComponent implements OnInit {
     return next ? { topic: next, resume: false } : null;
   });
 
+  /** Interview stats over published questions of public topics. */
+  readonly interviewStats = computed(() => {
+    this.interview.state();
+    const publicTopicIds = new Set(this.catalog.orderedTopics().map((t) => t.id));
+    const qs = this.interview.questions().filter((q) => q.is_published && publicTopicIds.has(q.topic_id));
+    const states = qs.map((q) => this.interview.stateOf(q.id));
+    const attempted = states.filter((s) => ['attempted', 'awaiting_review', 'reviewed'].includes(questionStatus(s))).length;
+    const nailed = states.filter((s) => s.answer?.self_rating === 'nailed').length;
+    const scores = states.map((s) => s.ai?.score).filter((x): x is number => typeof x === 'number');
+    return {
+      total: qs.length,
+      attemptedPct: qs.length ? Math.round((attempted / qs.length) * 100) : 0,
+      nailedPct: qs.length ? Math.round((nailed / qs.length) * 100) : 0,
+      avgAi: scores.length ? (scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(1) : null,
+      revisit: qs.filter((q) => this.interview.stateOf(q.id).answer?.self_rating === 'needs_work').slice(0, 3),
+    };
+  });
+
   async ngOnInit() {
     try {
       await Promise.all([this.catalog.ensureLoaded(), this.progress.ensureLoaded()]);
+      // Interview data is optional here — the dashboard still works if it fails.
+      Promise.all([this.interview.ensureQuestionsLoaded(), this.interview.ensureStateLoaded()]).catch((e) => console.error('[Dashboard] interview data', e));
+      if (this.auth.isAdmin()) this.interview.countAwaitingReview().then((n) => this.awaitingReview.set(n)).catch(() => {});
     } catch (err) {
       this.toast.error(errorMessage(err), { title: 'Could not load your progress' });
     } finally {

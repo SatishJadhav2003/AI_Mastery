@@ -29,7 +29,7 @@ export class CatalogService {
 
   constructor() {
     effect(() => {
-      this.auth.user()?.id;
+      this.auth.userId(); // reset only when the signed-in user changes
       this.invalidate();
     }, { allowSignalWrites: true });
   }

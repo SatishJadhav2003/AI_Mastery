@@ -30,10 +30,10 @@
         }
         <div class="mt-6 flex flex-wrap items-center gap-4">
           <a [routerLink]="[routes.topics, c.topic.slug]" class="btn-primary">{{ c.resume ? 'Resume' : 'Start' }} <app-icon name="chevron-right" [size]="16" /></a>
-          <span class="flex items-center gap-1 text-sm text-slate-400"><app-icon name="clock" [size]="14" /> {{ c.topic.est_minutes }} min</span>
+          <span class="flex items-center gap-1 text-sm text-slate-500 dark:text-slate-400"><app-icon name="clock" [size]="14" /> {{ c.topic.est_minutes }} min</span>
         </div>
       } @else {
-        <p class="font-mono text-xs uppercase tracking-widest text-emerald-500">all caught up</p>
+        <p class="font-mono text-xs uppercase tracking-widest text-emerald-600 dark:text-emerald-400">all caught up</p>
         <h2 class="mt-3 text-xl font-bold sm:text-2xl">You've completed every topic 🎉</h2>
         <p class="mt-2 text-slate-500 dark:text-slate-400">New topics will show up here when they're published.</p>
         <a [routerLink]="routes.topics" class="btn-ghost mt-6 border border-slate-200 dark:border-surface-dark-border">Review topics</a>
@@ -45,15 +45,54 @@
       <app-progress-ring [value]="overall().percent" />
       <div class="mt-5 grid w-full grid-cols-2 gap-3 text-center">
         <div class="rounded-control bg-slate-100 p-3 dark:bg-white/5">
-          <p class="font-mono text-lg font-bold">{{ overall().completed }}<span class="text-sm text-slate-400">/{{ overall().total }}</span></p>
-          <p class="text-[11px] uppercase tracking-wider text-slate-400">topics</p>
+          <p class="font-mono text-lg font-bold">{{ overall().completed }}<span class="text-sm text-slate-500 dark:text-slate-400">/{{ overall().total }}</span></p>
+          <p class="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">topics</p>
         </div>
         <div class="rounded-control bg-slate-100 p-3 dark:bg-white/5">
-          <p class="font-mono text-lg font-bold">{{ minutesLeft() }}<span class="text-sm text-slate-400">m</span></p>
-          <p class="text-[11px] uppercase tracking-wider text-slate-400">to go</p>
+          <p class="font-mono text-lg font-bold">{{ minutesLeft() }}<span class="text-sm text-slate-500 dark:text-slate-400">m</span></p>
+          <p class="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">to go</p>
         </div>
       </div>
     </div>
+
+    <!-- Admin: reviews waiting -->
+    @if (auth.isAdmin() && awaitingReview() > 0) {
+      <a [routerLink]="routes.adminReviews" class="card flex items-center gap-4 border-amber-500/40 p-5 transition hover:border-amber-500 lg:col-span-3">
+        <span class="flex h-11 w-11 items-center justify-center rounded-card bg-amber-500/10 font-mono text-lg font-bold text-amber-600 dark:text-amber-400">{{ awaitingReview() }}</span>
+        <span class="flex-1"><span class="block font-semibold">Answers waiting for your review</span><span class="text-sm text-slate-500 dark:text-slate-400">Learners submitted interview answers.</span></span>
+        <app-icon name="chevron-right" [size]="18" class="text-slate-400" />
+      </a>
+    }
+
+    <!-- Interview readiness -->
+    @if (interviewStats().total > 0) {
+      @let iv = interviewStats();
+      <div class="card p-6 lg:col-span-3">
+        <div class="mb-4 flex items-center justify-between gap-3">
+          <h2 class="flex items-center gap-2 font-semibold"><app-icon name="mic" [size]="18" class="text-primary-600 dark:text-primary-400" /> Interview readiness</h2>
+          <a [routerLink]="routes.interview" class="link text-sm">Practice →</a>
+        </div>
+        @if (interview.unseenReviews() > 0) {
+          <a [routerLink]="routes.interview" class="mb-4 flex items-center gap-3 rounded-control border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm">
+            <span class="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500 text-xs font-bold text-white">{{ interview.unseenReviews() }}</span>
+            <span class="flex-1 font-medium text-emerald-800 dark:text-emerald-200">New mentor review{{ interview.unseenReviews() > 1 ? 's' : '' }} on your answers</span>
+          </a>
+        }
+        <div class="grid grid-cols-3 gap-3">
+          <div class="rounded-control bg-slate-100 p-3 text-center dark:bg-white/5"><p class="font-mono text-xl font-bold">{{ iv.attemptedPct }}%</p><p class="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">attempted</p></div>
+          <div class="rounded-control bg-slate-100 p-3 text-center dark:bg-white/5"><p class="font-mono text-xl font-bold text-emerald-600 dark:text-emerald-400">{{ iv.nailedPct }}%</p><p class="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">nailed it</p></div>
+          <div class="rounded-control bg-slate-100 p-3 text-center dark:bg-white/5"><p class="font-mono text-xl font-bold text-primary-600 dark:text-primary-300">{{ iv.avgAi ?? '–' }}</p><p class="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">avg AI score</p></div>
+        </div>
+        @if (iv.revisit.length) {
+          <p class="mb-2 mt-5 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Questions to revisit</p>
+          <ul class="space-y-1.5">
+            @for (q of iv.revisit; track q.id) {
+              <li class="truncate text-sm">😕 {{ q.question }}</li>
+            }
+          </ul>
+        }
+      </div>
+    }
 
     <!-- Per module -->
     <div class="card p-6 lg:col-span-3">
@@ -66,7 +105,7 @@
           <div>
             <div class="mb-2 flex items-baseline justify-between gap-3 text-sm">
               <span class="truncate font-medium">{{ m.title }}</span>
-              <span class="shrink-0 font-mono text-xs text-slate-400">{{ m.completed }}/{{ m.total }} · {{ m.percent }}%</span>
+              <span class="shrink-0 font-mono text-xs text-slate-500 dark:text-slate-400">{{ m.completed }}/{{ m.total }} · {{ m.percent }}%</span>
             </div>
             <app-progress-bar [value]="m.percent" />
           </div>

@@ -1,0 +1,83 @@
+<section class="space-y-3">
+  <div class="flex items-center justify-between">
+    <h2 class="font-semibold">Interview questions <span class="font-mono text-xs text-slate-500 dark:text-slate-400">({{ questions().length }})</span></h2>
+    <button type="button" class="btn-primary px-3 py-1.5 text-xs" (click)="open()"><app-icon name="plus" [size]="14" /> Add question</button>
+  </div>
+
+  @if (!loading()) {
+    <ul class="card divide-y divide-slate-200 overflow-hidden dark:divide-surface-dark-border">
+      @for (q of questions(); track q.id; let i = $index, first = $first, last = $last) {
+        <li class="flex flex-col gap-2 p-3 sm:flex-row sm:items-center">
+          <button type="button" class="flex min-w-0 flex-1 items-start gap-3 text-left" (click)="open(q)">
+            <span class="mt-0.5 font-mono text-xs text-slate-500 dark:text-slate-400">Q{{ i + 1 }}</span>
+            <span class="mt-1.5 h-2 w-2 shrink-0 rounded-full" [class]="q.is_published ? 'bg-emerald-500' : 'bg-amber-500'" [title]="q.is_published ? 'Published' : 'Draft'"></span>
+            <span class="min-w-0">
+              <span class="line-clamp-2 text-sm font-medium hover:text-primary-600 dark:hover:text-primary-400">{{ q.question }}</span>
+              <span class="mt-1 flex flex-wrap items-center gap-1.5">
+                <app-difficulty-badge [level]="q.difficulty" />
+                <span class="font-mono text-[11px] text-slate-500 dark:text-slate-400">{{ q.type }}</span>
+              </span>
+            </span>
+          </button>
+          <div class="flex items-center gap-1 pl-7 sm:pl-0">
+            <a [routerLink]="routes.adminReviews" [queryParams]="{ question: q.id }" class="btn-ghost px-2 py-1 text-xs" title="Learners' answers">Answers</a>
+            <button type="button" class="btn-ghost px-2 py-1 text-xs" (click)="togglePublish(q)">{{ q.is_published ? 'Unpublish' : 'Publish' }}</button>
+            <button type="button" class="btn-ghost p-1.5" (click)="move(i, -1)" [disabled]="first" aria-label="Move up"><app-icon name="up" [size]="14" /></button>
+            <button type="button" class="btn-ghost p-1.5" (click)="move(i, 1)" [disabled]="last" aria-label="Move down"><app-icon name="down" [size]="14" /></button>
+            <button type="button" class="btn-ghost p-1.5" (click)="open(q)" aria-label="Edit question"><app-icon name="edit" [size]="14" /></button>
+            <button type="button" class="btn-ghost p-1.5 hover:!text-rose-500" (click)="remove(q)" aria-label="Delete question"><app-icon name="trash" [size]="14" /></button>
+          </div>
+        </li>
+      } @empty {
+        <li class="p-6 text-center text-sm text-slate-500 dark:text-slate-400">No interview questions for this topic yet.</li>
+      }
+    </ul>
+  }
+</section>
+
+<app-modal [open]="modal().open" [title]="modal().editId ? 'Edit question' : 'New interview question'" size="lg" (closed)="close()">
+  <form [formGroup]="form" (ngSubmit)="save()" id="questionForm" class="space-y-4">
+    <div>
+      <label class="form-label" for="qText">Question</label>
+      <textarea id="qText" rows="2" class="form-input" formControlName="question" placeholder="e.g. What is the difference between fine-tuning and RAG?"
+                [class.is-invalid]="form.controls.question.invalid && form.controls.question.touched"></textarea>
+      @if (form.controls.question.invalid && form.controls.question.touched) { <p class="form-error">Question is required.</p> }
+    </div>
+    <div>
+      <label class="form-label">Reference answer</label>
+      <app-markdown-editor formControlName="answer" [rows]="9" placeholder="The ideal answer. Markdown supported."
+                           [invalid]="form.controls.answer.invalid && form.controls.answer.touched" />
+      @if (form.controls.answer.invalid && form.controls.answer.touched) { <p class="form-error">Reference answer is required (the AI grades against it).</p> }
+    </div>
+    <div class="grid gap-3 sm:grid-cols-2">
+      <div>
+        <label class="form-label" for="qDiff">Difficulty</label>
+        <select id="qDiff" class="form-input capitalize" formControlName="difficulty">
+          @for (d of difficulties; track d) { <option [value]="d">{{ d }}</option> }
+        </select>
+      </div>
+      <div>
+        <label class="form-label" for="qType">Type</label>
+        <select id="qType" class="form-input" formControlName="type">
+          @for (t of types; track t) { <option [value]="t">{{ t }}</option> }
+        </select>
+      </div>
+    </div>
+    <div>
+      <label class="form-label" for="qTags">Tags <span class="font-normal text-slate-500 dark:text-slate-400">(comma separated)</span></label>
+      <input id="qTags" class="form-input font-mono" formControlName="tags" placeholder="rag, embeddings" />
+    </div>
+    <div>
+      <label class="form-label" for="qNote">Note <span class="font-normal text-slate-500 dark:text-slate-400">(optional)</span></label>
+      <input id="qNote" class="form-input" formControlName="note" placeholder="e.g. Very common in product-company AI rounds" />
+    </div>
+    <label class="flex items-center gap-2 text-sm">
+      <input type="checkbox" formControlName="is_published" class="h-4 w-4 rounded border-slate-300 text-primary accent-[#6366F1]" />
+      Published (visible to learners when the topic is live)
+    </label>
+  </form>
+  <div modal-footer class="flex gap-2">
+    <button type="button" class="btn-ghost" (click)="close()">Cancel</button>
+    <button type="submit" form="questionForm" class="btn-primary" [disabled]="busy()">{{ busy() ? 'Saving…' : 'Save question' }}</button>
+  </div>
+</app-modal>

@@ -1,7 +1,8 @@
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { APP_ROUTES } from '../../../core/constants/routes.const';
-import { TopicWithBlocks } from '../../../core/models';
+import { InterviewQuestion, TopicWithBlocks } from '../../../core/models';
+import { InterviewService } from '../../../core/services/interview.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { CatalogService } from '../../../core/services/catalog.service';
 import { ContentService } from '../../../core/services/content.service';
@@ -13,12 +14,13 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state/empt
 import { IconComponent } from '../../../shared/components/icon/icon.component';
 import { MarkdownViewerComponent } from '../../../shared/components/markdown-viewer/markdown-viewer.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton/skeleton.component';
+import { QuestionCardComponent } from '../../../shared/components/question-card/question-card.component';
 import { YoutubePlayerComponent } from '../../../shared/components/youtube-player/youtube-player.component';
 
 @Component({
   selector: 'app-topic-detail',
   standalone: true,
-  imports: [RouterLink, IconComponent, MarkdownViewerComponent, YoutubePlayerComponent, DifficultyBadgeComponent, SkeletonComponent, EmptyStateComponent],
+  imports: [RouterLink, IconComponent, MarkdownViewerComponent, YoutubePlayerComponent, DifficultyBadgeComponent, SkeletonComponent, EmptyStateComponent, QuestionCardComponent],
   templateUrl: './topic-detail.component.html',
 })
 export class TopicDetailComponent {
@@ -26,6 +28,7 @@ export class TopicDetailComponent {
   private catalog = inject(CatalogService);
   private toast = inject(ToastService);
   private router = inject(Router);
+  private interview = inject(InterviewService);
   readonly auth = inject(AuthService);
   readonly progress = inject(ProgressService);
   readonly routes = APP_ROUTES;
@@ -36,6 +39,9 @@ export class TopicDetailComponent {
   readonly topic = signal<TopicWithBlocks | null>(null);
   readonly loading = signal(true);
   readonly saving = signal(false);
+  readonly questions = signal<InterviewQuestion[]>([]);
+  /** Admins also get drafts from the API; learners only see published ones. */
+  readonly visibleQuestions = computed(() => this.questions().filter((q) => q.is_published || this.auth.isAdmin()));
 
   readonly module = computed(() => { const t = this.topic(); return t ? this.catalog.moduleOf(t) : null; });
   readonly neighbours = computed(() => { const t = this.topic(); this.catalog.orderedTopics(); return t ? this.catalog.neighbours(t.id) : { prev: null, next: null }; });
@@ -52,10 +58,12 @@ export class TopicDetailComponent {
   private async load(slug: string) {
     this.loading.set(true);
     this.topic.set(null);
+    this.questions.set([]);
     try {
       const [topic] = await Promise.all([this.content.getTopicBySlug(slug), this.catalog.ensureLoaded(), this.progress.ensureLoaded()]);
       this.topic.set(topic);
       if (topic) {
+        this.loadQuestions(topic.id);
         this.progress.markViewed(topic.id);
         document.title = `${topic.title} · AI Mastery`;
       }
@@ -64,6 +72,15 @@ export class TopicDetailComponent {
     } finally {
       this.loading.set(false);
       window.scrollTo({ top: 0 });
+    }
+  }
+
+  private async loadQuestions(topicId: string) {
+    try {
+      const [questions] = await Promise.all([this.interview.getQuestionsForTopic(topicId), this.interview.ensureStateLoaded()]);
+      if (this.topic()?.id === topicId) this.questions.set(questions);
+    } catch (err) {
+      console.error('[Topic] questions failed to load', err);
     }
   }
 

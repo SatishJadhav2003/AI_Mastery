@@ -1,8 +1,8 @@
 {
   "name": "AI Mastery",
   "short_name": "AI Mastery",
-  "theme_color": "#080D1A",
-  "background_color": "#080D1A",
+  "theme_color": "#F8FAFC",
+  "background_color": "#F8FAFC",
   "display": "standalone",
   "scope": "./",
   "start_url": "./",

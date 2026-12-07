@@ -13,6 +13,7 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state/empt
 import { IconComponent } from '../../../shared/components/icon/icon.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton/skeleton.component';
 import { BLOCK_META, BlockEditorComponent } from '../block-editor/block-editor.component';
+import { QuestionManagerComponent } from '../question-manager/question-manager.component';
 
 const NEW_PREFIX = 'new-';
 
@@ -20,7 +21,7 @@ const NEW_PREFIX = 'new-';
 @Component({
   selector: 'app-topic-editor',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, IconComponent, SkeletonComponent, EmptyStateComponent, BlockEditorComponent],
+  imports: [ReactiveFormsModule, RouterLink, IconComponent, SkeletonComponent, EmptyStateComponent, BlockEditorComponent, QuestionManagerComponent],
   templateUrl: './topic-editor.component.html',
 })
 export class TopicEditorComponent {

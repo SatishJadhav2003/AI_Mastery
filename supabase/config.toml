@@ -1,0 +1,4 @@
+# Supabase CLI config (only needed if you deploy with the CLI).
+[functions.ai-answer-feedback]
+# The function verifies the user's session itself, so it works with either key system.
+verify_jwt = false

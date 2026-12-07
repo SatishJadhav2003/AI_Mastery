@@ -21,7 +21,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
       </svg>
       <div class="absolute inset-0 flex flex-col items-center justify-center">
         <span class="font-mono text-2xl font-bold">{{ value() }}%</span>
-        <span class="text-[11px] uppercase tracking-wider text-slate-400">{{ label() }}</span>
+        <span class="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">{{ label() }}</span>
       </div>
     </div>
   `,
