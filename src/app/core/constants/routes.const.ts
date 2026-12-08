@@ -5,8 +5,10 @@ export const APP_ROUTES = {
   dashboard: '/dashboard',
   topics: '/topics',
   interview: '/interview',
+  tests: '/tests',
   admin: '/admin',
   adminTopic: '/admin/topics',
   adminQuestions: '/admin/questions',
   adminReviews: '/admin/reviews',
+  adminTests: '/admin/tests',
 } as const;

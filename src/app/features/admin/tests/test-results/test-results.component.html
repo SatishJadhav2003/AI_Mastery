@@ -1,0 +1,112 @@
+<app-admin-tabs />
+
+@if (loading()) {
+  <div class="space-y-3"><app-skeleton class="h-10 w-1/2" /><app-skeleton class="h-24" rounded="card" /><app-skeleton class="h-64" rounded="card" /></div>
+} @else if (!test()) {
+  <app-empty-state icon="clipboard" title="Test not found"><a [routerLink]="routes.adminTests" class="btn-primary">All tests</a></app-empty-state>
+} @else {
+  @let t = test()!;
+  @let sum = summary();
+  <a [routerLink]="[routes.adminTests, t.id]" class="mb-3 inline-flex items-center gap-1 text-sm text-slate-500 hover:text-primary-600 dark:text-slate-400"><app-icon name="chevron-left" [size]="14" /> Edit test</a>
+  <h1 class="mb-5 text-2xl font-bold tracking-tight">{{ t.title }} <span class="font-normal text-slate-500 dark:text-slate-400">· results</span></h1>
+
+  <div class="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+    <div class="card p-4"><p class="font-mono text-xl font-bold">{{ sum.total }}</p><p class="text-xs text-slate-500 dark:text-slate-400">assigned</p></div>
+    <div class="card p-4"><p class="font-mono text-xl font-bold text-emerald-600 dark:text-emerald-400">{{ sum.passed }}</p><p class="text-xs text-slate-500 dark:text-slate-400">passed</p></div>
+    <div class="card p-4"><p class="font-mono text-xl font-bold text-amber-600 dark:text-amber-400">{{ sum.awaiting }}</p><p class="text-xs text-slate-500 dark:text-slate-400">need grading</p></div>
+    <div class="card p-4"><p class="font-mono text-xl font-bold">{{ sum.notStarted }}</p><p class="text-xs text-slate-500 dark:text-slate-400">not started</p></div>
+  </div>
+
+  <!-- Learners -->
+  <h2 class="mb-2 font-semibold">Learners</h2>
+  <ul class="space-y-2">
+    @for (r of rows(); track r.learner.id) {
+      @let open = openLearner() === r.learner.id;
+      <li class="card overflow-hidden">
+        <button type="button" class="flex w-full items-center gap-3 p-4 text-left" (click)="toggleLearner(r.learner.id)" [attr.aria-expanded]="open">
+          <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary to-secondary text-xs font-bold text-white">{{ (r.learner.full_name || r.learner.email).slice(0, 2).toUpperCase() }}</span>
+          <span class="min-w-0 flex-1">
+            <span class="block truncate font-medium">{{ r.learner.full_name || r.learner.email }}</span>
+            <span class="text-xs" [class]="statusMeta[r.status].tone">{{ statusMeta[r.status].label }}</span>
+            <span class="text-xs text-slate-500 dark:text-slate-400"> · {{ r.attempts.length }} attempt{{ r.attempts.length === 1 ? '' : 's' }}</span>
+          </span>
+          <span class="font-mono text-sm font-semibold">{{ r.best !== null ? r.best + '%' : '–' }}</span>
+          <app-icon name="chevron-down" [size]="16" class="text-slate-400 transition-transform" [class.rotate-180]="open" />
+        </button>
+
+        @if (open) {
+          <div class="space-y-3 border-t border-slate-100 p-4 dark:border-surface-dark-border">
+            @if (r.status !== 'passed' && t.is_required) {
+              <button type="button" class="btn-ghost border border-slate-200 px-3 py-1.5 text-xs dark:border-surface-dark-border" (click)="toggleOverride(r.learner.id)">
+                {{ overrides().has(r.learner.id) ? 'Remove manual unlock' : 'Unlock content without passing' }}
+              </button>
+            }
+            @for (a of r.attempts; track a.id) {
+              <div class="rounded-control border border-slate-200 dark:border-surface-dark-border">
+                <button type="button" class="flex w-full items-center gap-3 px-3 py-2.5 text-left text-sm" (click)="toggleAttempt(a)">
+                  <span class="font-mono text-xs text-slate-500 dark:text-slate-400">#{{ a.attempt_no }}</span>
+                  <span class="flex-1">{{ a.started_at | date: 'MMM d, h:mm a' }}</span>
+                  @if (a.status === 'graded') { <span class="font-mono font-semibold" [class]="a.passed ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'">{{ a.percent }}%</span> }
+                  @else { <span class="text-xs text-amber-600 dark:text-amber-400">{{ a.status === 'submitted' ? 'needs grading' : 'in progress' }}</span> }
+                </button>
+                @if (openAttempt() === a.id) {
+                  <div class="space-y-3 border-t border-slate-100 p-3 dark:border-surface-dark-border">
+                    @if (hasUngraded(a.id)) {
+                      <button type="button" class="btn-ghost border border-primary/40 px-3 py-1.5 text-xs text-primary-700 dark:text-primary-300" (click)="aiSuggest(a.id)" [disabled]="busy()">
+                        <app-icon name="bot" [size]="14" /> {{ busy() ? 'Working…' : 'Get AI score suggestions' }}
+                      </button>
+                    }
+                    @for (q of questions(); track q.id; let i = $index) {
+                      @let ans = answerOf(a.id, q.id);
+                      <div class="text-sm">
+                        <div class="font-medium"><app-markdown-viewer [content]="(i + 1) + '. ' + q.question" [compact]="true" /></div>
+                        <p class="mt-1 whitespace-pre-wrap text-slate-600 dark:text-slate-300">{{ label(q, ans?.answer) }}</p>
+                        @if (q.type !== 'short') {
+                          <p class="mt-0.5 text-xs" [class]="ans?.is_correct ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'">
+                            {{ ans?.points_awarded ?? 0 }}/{{ q.points }} · correct: {{ label(q, q.key?.correct ?? null) }}
+                          </p>
+                        } @else if (a.status !== 'in_progress' && grades()[q.id]) {
+                          <div class="mt-2 space-y-2 rounded-control bg-slate-50 p-3 dark:bg-white/[0.03]">
+                            @if (ans?.ai_score !== null && ans?.ai_score !== undefined) {
+                              <p class="text-xs text-primary-700 dark:text-primary-300">🤖 AI suggests {{ ans!.ai_score }}/{{ q.points }} — {{ ans!.ai_feedback }}</p>
+                            }
+                            <div class="flex flex-wrap items-center gap-2">
+                              <input type="number" min="0" [max]="q.points" step="0.25" class="form-input !w-24" [ngModel]="grades()[q.id].points" (ngModelChange)="setGrade(q.id, 'points', $event)" aria-label="Points" />
+                              <span class="text-xs text-slate-500 dark:text-slate-400">/ {{ q.points }}</span>
+                              <input class="form-input min-w-0 flex-1" placeholder="Feedback for the learner (optional)" [ngModel]="grades()[q.id].feedback" (ngModelChange)="setGrade(q.id, 'feedback', $event)" aria-label="Feedback" />
+                              <button type="button" class="btn-primary px-3 py-1.5 text-xs" (click)="saveGrade(a.id, q)" [disabled]="busy()">{{ ans?.points_awarded === null ? 'Save grade' : 'Update' }}</button>
+                            </div>
+                          </div>
+                        }
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+            } @empty {
+              <p class="text-sm text-slate-500 dark:text-slate-400">No attempts yet.</p>
+            }
+          </div>
+        }
+      </li>
+    } @empty {
+      <app-empty-state icon="clipboard" title="No learners assigned" message="Choose who takes this test in its settings." />
+    }
+  </ul>
+
+  <!-- Per-question stats -->
+  @if (attempts().length) {
+    <h2 class="mb-2 mt-8 font-semibold">How the group did per question</h2>
+    <ul class="card divide-y divide-slate-100 dark:divide-surface-dark-border">
+      @for (s of questionStats(); track s.q.id; let i = $index) {
+        <li class="p-4">
+          <div class="mb-2 flex items-start justify-between gap-3 text-sm">
+            <span class="line-clamp-2">{{ i + 1 }}. {{ s.q.question }}</span>
+            <span class="shrink-0 font-mono text-xs" [class]="s.pct === null ? 'text-slate-400' : s.pct < 50 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'">{{ s.pct === null ? '–' : s.pct + '%' }}</span>
+          </div>
+          <app-progress-bar [value]="s.pct ?? 0" size="sm" />
+        </li>
+      }
+    </ul>
+  }
+}

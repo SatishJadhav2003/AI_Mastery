@@ -1,0 +1,91 @@
+<app-modal [open]="open()" [title]="question() ? 'Edit question' : 'New question'" size="lg" (closed)="closed.emit()">
+  <div class="space-y-5">
+    <!-- Type -->
+    <div>
+      <p class="form-label">Question type</p>
+      <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        @for (t of types; track t.value) {
+          <button type="button" (click)="setType(t.value)" class="rounded-control border-2 px-3 py-2.5 text-left text-sm transition"
+                  [class]="type() === t.value ? 'border-primary bg-primary/5 font-semibold' : 'border-slate-200 dark:border-surface-dark-border'">
+            {{ t.label }}
+          </button>
+        }
+      </div>
+      <p class="mt-1.5 text-xs text-slate-500 dark:text-slate-400">{{ typeHint() }}</p>
+    </div>
+
+    <!-- Question -->
+    <div>
+      <p class="form-label">Question</p>
+      <app-markdown-editor [ngModel]="text()" (ngModelChange)="text.set($event)" [rows]="3" placeholder="e.g. Which technique grounds an LLM's answer in your own documents?" />
+    </div>
+
+    <!-- Answer -->
+    @switch (type()) {
+      @case ('true_false') {
+        <div>
+          <p class="form-label">Correct answer</p>
+          <div class="grid grid-cols-2 gap-2">
+            @for (v of [true, false]; track v) {
+              <button type="button" (click)="trueFalse.set(v)" class="rounded-control border-2 py-3 font-semibold"
+                      [class]="trueFalse() === v ? 'border-emerald-500 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'border-slate-200 dark:border-surface-dark-border'">
+                {{ v ? 'True' : 'False' }}
+              </button>
+            }
+          </div>
+        </div>
+      }
+      @case ('short') {
+        <div>
+          <p class="form-label">Model answer <span class="font-normal text-slate-500 dark:text-slate-400">(the AI grades against this)</span></p>
+          <app-markdown-editor [ngModel]="modelAnswer()" (ngModelChange)="modelAnswer.set($event)" [rows]="5" placeholder="What a full-marks answer should contain" />
+        </div>
+      }
+      @default {
+        <div>
+          <p class="form-label">Options <span class="font-normal text-slate-500 dark:text-slate-400">— tap {{ type() === 'multi' ? 'every' : 'the' }} correct one</span></p>
+          <div class="space-y-2">
+            @for (o of options(); track o.id; let i = $index) {
+              @let isCorrect = correctIds().includes(o.id);
+              <div class="flex items-center gap-2">
+                <button type="button" (click)="toggleCorrect(o.id)" [attr.aria-label]="'Mark option ' + (i + 1) + ' correct'" [attr.aria-pressed]="isCorrect"
+                        class="flex h-10 w-10 shrink-0 items-center justify-center border-2 transition"
+                        [class]="(type() === 'multi' ? 'rounded-md ' : 'rounded-full ') + (isCorrect ? 'border-emerald-500 bg-emerald-500 text-white' : 'border-slate-300 text-transparent dark:border-slate-600')">
+                  <app-icon name="check" [size]="16" [stroke]="3" />
+                </button>
+                <input class="form-input" [value]="o.text" (input)="setOptionText(o.id, $any($event.target).value)" [placeholder]="'Option ' + (i + 1)" />
+                <button type="button" class="btn-ghost p-2" (click)="removeOption(o.id)" [disabled]="options().length <= 2" aria-label="Remove option"><app-icon name="x" [size]="15" /></button>
+              </div>
+            }
+          </div>
+          @if (options().length < 8) {
+            <button type="button" class="link mt-2 text-sm" (click)="addOption()">+ Add option</button>
+          }
+          @if (type() === 'multi') {
+            <label class="mt-3 flex items-center gap-2 text-sm">
+              <input type="checkbox" class="h-4 w-4 accent-[#6366F1]" [checked]="partial()" (change)="partial.set($any($event.target).checked)" />
+              Give partial marks (correct picks minus wrong picks)
+            </label>
+          }
+        </div>
+      }
+    }
+
+    <div class="grid gap-4 sm:grid-cols-[8rem_1fr]">
+      <div>
+        <label class="form-label" for="tqPoints">Points</label>
+        <input id="tqPoints" type="number" min="0.5" step="0.5" class="form-input" [value]="points()" (input)="points.set(+$any($event.target).value)" />
+      </div>
+      <div>
+        <p class="form-label">Explanation <span class="font-normal text-slate-500 dark:text-slate-400">(shown after the learner passes)</span></p>
+        <app-markdown-editor [ngModel]="explanation()" (ngModelChange)="explanation.set($event)" [rows]="3" placeholder="Why this is the answer" />
+      </div>
+    </div>
+
+    @if (submitted() && error()) { <p class="form-error">{{ error() }}</p> }
+  </div>
+  <div modal-footer class="flex gap-2">
+    <button type="button" class="btn-ghost" (click)="closed.emit()">Cancel</button>
+    <button type="button" class="btn-primary" (click)="submit()" [disabled]="busy()">{{ busy() ? 'Saving…' : 'Save question' }}</button>
+  </div>
+</app-modal>

@@ -11,7 +11,7 @@ Angular 18 + Supabase + Tailwind CSS. Installable PWA (same link for web and pho
 3. In Supabase → SQL Editor, run the files in `supabase/migrations/` in order:
    `001_profiles.sql`, `002_topics.sql`, optionally `003_seed_sample.sql` (sample module with 2 topics),
    `004_grants.sql` (table permissions for signed-in users), `005_interview.sql` (Phase 3),
-   and optionally `006_seed_questions.sql` (sample interview questions).
+   optionally `006_seed_questions.sql` (sample interview questions), and `007_tests.sql` (Phase 4 tests + content lock).
 4. `npm start` → http://localhost:4200
 5. Sign up in the app, then make yourself admin in the SQL Editor:
    ```sql
@@ -31,6 +31,9 @@ Learners' interview answers are graded by Grok (xAI) through the Supabase Edge F
 2. Open the function's **Details / Settings** and turn **off** "Verify JWT" (the function checks the user's session itself).
 3. Supabase → **Edge Functions** → **Secrets** → add `XAI_API_KEY` = your key from console.x.ai.
    Optional: `XAI_MODEL` (default `grok-4.20-0309-non-reasoning`), `AI_DAILY_LIMIT` (default `20`).
+
+Phase 4 adds a second function, `ai-grade-short-answer` (suggests scores for short test answers).
+Deploy it the same way (same name as the folder, "Verify JWT" off); it uses the same `XAI_API_KEY` secret.
 
 CLI alternative: `supabase functions deploy ai-answer-feedback --no-verify-jwt` and `supabase secrets set XAI_API_KEY=...`.
 

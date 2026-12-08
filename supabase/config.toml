@@ -2,3 +2,6 @@
 [functions.ai-answer-feedback]
 # The function verifies the user's session itself, so it works with either key system.
 verify_jwt = false
+
+[functions.ai-grade-short-answer]
+verify_jwt = false

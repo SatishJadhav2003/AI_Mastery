@@ -1,0 +1,153 @@
+@if (loading()) {
+  <div class="mx-auto max-w-2xl space-y-4"><app-skeleton class="h-10" rounded="card" /><app-skeleton class="h-72" rounded="card" /></div>
+} @else if (!attempt() || !test()) {
+  <app-empty-state icon="clipboard" title="Attempt not found">
+    <a [routerLink]="routes.tests" class="btn-primary">My tests</a>
+  </app-empty-state>
+} @else if (inProgress()) {
+  <!-- ======================= PLAYER ======================= -->
+  @let q = current();
+  <div class="mx-auto max-w-2xl">
+    <!-- Sticky header: progress + timer -->
+    <div class="sticky top-[57px] z-30 -mx-4 mb-5 border-b border-slate-200 bg-surface-light/90 px-4 py-3 backdrop-blur dark:border-surface-dark-border dark:bg-surface-dark/90 sm:mx-0 sm:rounded-card sm:border lg:top-4">
+      <div class="flex items-center gap-3">
+        <p class="min-w-0 flex-1 truncate text-sm font-semibold">{{ test()!.title }}</p>
+        @if (remaining() !== null) {
+          <span class="flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-sm font-bold tabular-nums"
+                [class]="lowTime() ? 'animate-pulse bg-rose-500/15 text-rose-600 dark:text-rose-400' : 'bg-slate-100 text-slate-700 dark:bg-white/5 dark:text-slate-200'">
+            <app-icon name="clock" [size]="14" /> {{ remainingText() }}
+          </span>
+        }
+      </div>
+      <div class="mt-2.5 flex items-center gap-3">
+        <div class="flex-1"><app-progress-bar [value]="(answeredCount() / questions().length) * 100" size="sm" /></div>
+        <button type="button" class="font-mono text-xs text-slate-500 hover:text-primary-600 dark:text-slate-400" (click)="showGrid.set(!showGrid())" [attr.aria-expanded]="showGrid()">
+          {{ answeredCount() }}/{{ questions().length }} answered ▾
+        </button>
+      </div>
+      @if (showGrid()) {
+        <div class="mt-3 grid grid-cols-8 gap-1.5 sm:grid-cols-10">
+          @for (item of questions(); track item.id; let i = $index) {
+            <button type="button" (click)="go(i)" class="relative flex h-9 items-center justify-center rounded-md border font-mono text-xs font-semibold"
+                    [class]="i === index() ? 'border-primary bg-primary text-white' : isAnsweredQ(item.id) ? 'border-primary/40 bg-primary/10 text-primary-700 dark:text-primary-300' : 'border-slate-200 text-slate-500 dark:border-surface-dark-border'">
+              {{ i + 1 }}
+              @if (flagged().has(item.id)) { <span class="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-amber-500"></span> }
+            </button>
+          }
+        </div>
+      }
+    </div>
+
+    @if (q) {
+      <section class="card p-5 sm:p-6">
+        <div class="mb-3 flex items-center justify-between gap-2">
+          <span class="font-mono text-xs text-slate-500 dark:text-slate-400">Question {{ index() + 1 }} of {{ questions().length }} · {{ q.points }} pt{{ q.points === 1 ? '' : 's' }}</span>
+          <button type="button" class="flex items-center gap-1 text-xs font-medium" (click)="toggleFlag(q.id)"
+                  [class]="flagged().has(q.id) ? 'text-amber-600 dark:text-amber-400' : 'text-slate-500 dark:text-slate-400'">
+            ⚑ {{ flagged().has(q.id) ? 'Flagged' : 'Flag for review' }}
+          </button>
+        </div>
+        <app-markdown-viewer [content]="q.question" />
+        @if (q.type === 'multi') { <p class="mt-2 text-xs font-medium text-primary-600 dark:text-primary-400">Select all that apply</p> }
+
+        <div class="mt-5 space-y-2.5">
+          @if (q.type === 'short') {
+            <textarea class="form-input min-h-[10rem] resize-y leading-relaxed" rows="7" placeholder="Write your answer…"
+                      [value]="answers().get(q.id) ?? ''" (input)="writeShort(q, $any($event.target).value)"></textarea>
+          } @else {
+            @for (opt of optionsOf(q); track opt.id; let oi = $index) {
+              @let sel = isSelected(q, opt.id);
+              <button type="button" (click)="choose(q, opt.id)" [attr.aria-pressed]="sel"
+                      class="flex w-full items-center gap-3 rounded-control border-2 px-4 py-3.5 text-left text-[15px] transition"
+                      [class]="sel ? 'border-primary bg-primary/5 font-medium' : 'border-slate-200 hover:border-primary/40 dark:border-surface-dark-border'">
+                <span class="flex h-6 w-6 shrink-0 items-center justify-center border-2 text-white"
+                      [class]="(q.type === 'multi' ? 'rounded-md ' : 'rounded-full ') + (sel ? 'border-primary bg-primary' : 'border-slate-300 dark:border-slate-600')">
+                  @if (sel) { <app-icon name="check" [size]="14" [stroke]="3" /> }
+                </span>
+                <span class="flex-1">{{ opt.text }}</span>
+              </button>
+            }
+          }
+        </div>
+        <p class="mt-3 h-4 text-right font-mono text-[11px] text-slate-500 dark:text-slate-400">
+          @switch (saveState()) { @case ('saving') { saving… } @case ('saved') { saved ✓ } @case ('error') { <span class="text-rose-500">not saved — will retry</span> } }
+        </p>
+      </section>
+
+      <div class="mt-4 flex gap-2">
+        <button type="button" class="btn-ghost flex-1 border border-slate-200 dark:border-surface-dark-border sm:flex-none" (click)="go(index() - 1)" [disabled]="index() === 0">
+          <app-icon name="chevron-left" [size]="16" /> Back
+        </button>
+        @if (index() < questions().length - 1) {
+          <button type="button" class="btn-primary flex-1 sm:ml-auto sm:flex-none" (click)="go(index() + 1)">Next <app-icon name="chevron-right" [size]="16" /></button>
+        } @else {
+          <button type="button" class="btn-primary flex-1 sm:ml-auto sm:flex-none" (click)="submit()" [disabled]="submitting()">{{ submitting() ? 'Submitting…' : 'Submit test' }}</button>
+        }
+      </div>
+      @if (index() < questions().length - 1) {
+        <button type="button" class="link mx-auto mt-4 block text-sm" (click)="submit()" [disabled]="submitting()">Finish & submit now</button>
+      }
+    } @else {
+      <app-empty-state icon="clipboard" title="This test has no questions yet." />
+    }
+  </div>
+} @else {
+  <!-- ======================= RESULT ======================= -->
+  @let a = attempt()!;
+  @let t = test()!;
+  <div class="mx-auto max-w-2xl">
+    <a [routerLink]="[routes.tests, t.id]" class="mb-4 inline-flex items-center gap-1 text-sm text-slate-500 hover:text-primary-600 dark:text-slate-400">
+      <app-icon name="chevron-left" [size]="14" /> {{ t.title }}
+    </a>
+
+    <div class="card flex flex-col items-center p-6 text-center sm:p-8">
+      @if (a.status === 'submitted') {
+        <p class="text-4xl">⏳</p>
+        <h1 class="mt-3 text-xl font-bold">Submitted — waiting for review</h1>
+        <p class="mt-1 max-w-sm text-sm text-slate-500 dark:text-slate-400">Your written answers are being reviewed. Your final score appears here once grading is done.</p>
+      } @else {
+        <app-progress-ring [value]="a.percent ?? 0" [label]="a.passed ? 'passed' : 'not passed'" />
+        <h1 class="mt-4 text-xl font-bold">{{ a.passed ? 'You passed! 🎉' : 'Not passed this time' }}</h1>
+        <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ a.score }} / {{ a.max_score }} points · pass mark {{ t.pass_percent }}%</p>
+        <div class="mt-6 flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+          @if (a.passed) {
+            <a [routerLink]="routes.dashboard" class="btn-primary w-full sm:w-auto">Continue learning <app-icon name="chevron-right" [size]="16" /></a>
+          } @else if (cooldownLeft() > 0) {
+            <p class="text-sm text-slate-600 dark:text-slate-300">Revise the questions you missed. Retake available in <span class="font-mono font-bold">{{ cooldownText() }}</span></p>
+          } @else if (t.status === 'published') {
+            <button type="button" class="btn-primary w-full sm:w-auto" (click)="retake()">Retake test</button>
+          }
+        </div>
+      }
+    </div>
+
+    <h2 class="mb-2 mt-8 text-sm font-semibold text-slate-500 dark:text-slate-400">
+      Your answers @if (!hasReview() && !a.passed) { <span class="font-normal">— correct answers are shown after you pass</span> }
+    </h2>
+    <ol class="space-y-2">
+      @for (q of questions(); track q.id; let i = $index) {
+        @let tone = resultTone(q);
+        @let r = results().get(q.id);
+        @let key = review().get(q.id);
+        <li class="card p-4">
+          <div class="flex items-start gap-3">
+            <span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white"
+                  [class]="tone === 'correct' ? 'bg-emerald-500' : tone === 'partial' ? 'bg-amber-500' : tone === 'pending' ? 'bg-slate-400' : 'bg-rose-500'">
+              {{ tone === 'correct' ? '✓' : tone === 'partial' ? '½' : tone === 'pending' ? '…' : '✕' }}
+            </span>
+            <div class="min-w-0 flex-1 text-sm">
+              <div class="font-medium"><app-markdown-viewer [content]="(i + 1) + '. ' + q.question" [compact]="true" /></div>
+              <p class="mt-2 text-slate-600 dark:text-slate-300"><span class="text-slate-500 dark:text-slate-400 mr-1">Your answer:</span> <span class="whitespace-pre-wrap">{{ answerLabel(q, r?.answer) }}</span></p>
+              @if (key) {
+                <p class="mt-1 text-emerald-700 dark:text-emerald-300"><span class="text-slate-500 dark:text-slate-400 mr-1">Correct:</span> <span class="whitespace-pre-wrap">{{ answerLabel(q, key.correct) }}</span></p>
+                @if (key.explanation) { <div class="mt-2 rounded-control bg-slate-50 p-3 dark:bg-white/[0.03]"><app-markdown-viewer [content]="key.explanation" [compact]="true" /></div> }
+              }
+              @if (r?.feedback) { <p class="mt-2 text-xs text-slate-600 dark:text-slate-300">💬 {{ r!.feedback }}</p> }
+            </div>
+            <span class="shrink-0 font-mono text-xs text-slate-500 dark:text-slate-400">{{ r?.points_awarded ?? '–' }}/{{ q.points }}</span>
+          </div>
+        </li>
+      }
+    </ol>
+  </div>
+}

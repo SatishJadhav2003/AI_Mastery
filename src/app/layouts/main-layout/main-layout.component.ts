@@ -42,7 +42,11 @@ export class MainLayoutComponent {
 
   readonly navItems = computed(() => NAV_ITEMS.filter((i) => !i.adminOnly || this.auth.isAdmin()));
   /** Bottom bar has room for 4 items. */
-  readonly mobileItems = computed(() => this.navItems().filter((i) => !i.comingSoon || i.label === 'Interview Prep').slice(0, 4));
+  readonly mobileItems = computed(() => {
+    const items = this.navItems().filter((i) => !i.comingSoon);
+    // 4 slots: admins get Admin instead of Tests (Tests stays in the ☰ menu).
+    return (this.auth.isAdmin() ? items.filter((i) => i.label !== 'Tests') : items).slice(0, 4);
+  });
 
   readonly displayName = computed(() => this.auth.profile()?.full_name || this.auth.user()?.email || '');
   readonly initials = computed(() =>

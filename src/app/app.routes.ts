@@ -1,9 +1,14 @@
 import { Routes } from '@angular/router';
 import { adminGuard, authGuard } from './core/guards/auth.guards';
+import { contentLockGuard } from './core/guards/content-lock.guard';
 import { AUTH_ROUTES } from './features/auth/auth.routes';
 import { MainLayoutComponent } from './layouts/main-layout/main-layout.component';
 
 export const routes: Routes = [
+  // Bare "/" → dashboard (guards then send logged-out users to /login).
+  // Must come first, otherwise "/" matches the empty auth layout below.
+  { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
+
   // Public (guest-only) pages
   ...AUTH_ROUTES,
 
@@ -19,12 +24,14 @@ export const routes: Routes = [
         title: 'Dashboard · AI Mastery',
         loadComponent: () => import('./features/dashboard/dashboard.component').then((m) => m.DashboardComponent),
       },
-      { path: 'topics', loadChildren: () => import('./features/topics/topics.routes').then((m) => m.TOPIC_ROUTES) },
+      { path: 'topics', canActivate: [contentLockGuard], loadChildren: () => import('./features/topics/topics.routes').then((m) => m.TOPIC_ROUTES) },
       {
         path: 'interview',
+        canActivate: [contentLockGuard],
         title: 'Interview Prep · AI Mastery',
         loadComponent: () => import('./features/interview/interview-prep.component').then((m) => m.InterviewPrepComponent),
       },
+      { path: 'tests', loadChildren: () => import('./features/tests/tests.routes').then((m) => m.TEST_ROUTES) },
       {
         path: 'admin',
         canActivate: [adminGuard],

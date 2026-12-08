@@ -18,6 +18,21 @@ export const ADMIN_ROUTES: Routes = [
     loadComponent: () => import('./reviews/review-queue.component').then((m) => m.ReviewQueueComponent),
   },
   {
+    path: 'tests',
+    title: 'Tests · Admin',
+    loadComponent: () => import('./tests/test-list/test-list.component').then((m) => m.TestListComponent),
+  },
+  {
+    path: 'tests/:id',
+    title: 'Edit test · Admin',
+    loadComponent: () => import('./tests/test-builder/test-builder.component').then((m) => m.TestBuilderComponent),
+  },
+  {
+    path: 'tests/:id/results',
+    title: 'Test results · Admin',
+    loadComponent: () => import('./tests/test-results/test-results.component').then((m) => m.TestResultsComponent),
+  },
+  {
     path: 'topics/:id',
     title: 'Edit topic · AI Mastery',
     canDeactivate: [unsavedChangesGuard],

@@ -4,12 +4,28 @@
   <p class="mt-1 text-slate-500 dark:text-slate-400">Here's where you are on your AI journey.</p>
 </div>
 
+@if (!loading() && tests.hasPending()) {
+  @let pt = tests.pending()[0];
+  <a [routerLink]="[routes.tests, pt.id]" class="mb-5 flex items-center gap-4 rounded-card border-2 border-amber-500/50 bg-amber-500/10 p-5 transition hover:border-amber-500">
+    <span class="text-3xl" aria-hidden="true">🔒</span>
+    <span class="min-w-0 flex-1">
+      <span class="block text-xs font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-300">Required test</span>
+      <span class="block truncate text-lg font-bold">{{ pt.title }}</span>
+      <span class="block text-sm text-slate-600 dark:text-slate-300">Pass it to unlock Topics and Interview Prep.</span>
+    </span>
+    <span class="btn-primary hidden sm:inline-flex">Take test</span>
+    <app-icon name="chevron-right" [size]="20" class="text-amber-600 sm:hidden" />
+  </a>
+}
+
 @if (loading()) {
   <div class="grid gap-4 lg:grid-cols-3">
     <app-skeleton class="h-56 lg:col-span-2" rounded="card" />
     <app-skeleton class="h-56" rounded="card" />
     <app-skeleton class="h-48 lg:col-span-3" rounded="card" />
   </div>
+} @else if (tests.hasPending()) {
+  <!-- Content is hidden while a required test is pending (card above). -->
 } @else if (overall().total === 0) {
   <app-empty-state icon="book" title="No topics published yet"
                    [message]="auth.isAdmin() ? 'Create a module and a few topics in the Admin panel to get started.' : 'Your first lessons are on the way. Check back soon!'">

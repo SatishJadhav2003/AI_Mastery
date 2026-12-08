@@ -4,6 +4,7 @@ import { APP_ROUTES } from '../../core/constants/routes.const';
 import { AuthService } from '../../core/services/auth.service';
 import { CatalogService } from '../../core/services/catalog.service';
 import { InterviewService } from '../../core/services/interview.service';
+import { TestService } from '../../core/services/test.service';
 import { questionStatus } from '../../core/models';
 import { ProgressService } from '../../core/services/progress.service';
 import { ToastService } from '../../core/services/toast.service';
@@ -27,6 +28,7 @@ export class DashboardComponent implements OnInit {
   private progress = inject(ProgressService);
   private toast = inject(ToastService);
   readonly interview = inject(InterviewService);
+  readonly tests = inject(TestService);
   readonly awaitingReview = signal(0);
   readonly routes = APP_ROUTES;
   readonly loading = signal(true);
@@ -81,7 +83,7 @@ export class DashboardComponent implements OnInit {
 
   async ngOnInit() {
     try {
-      await Promise.all([this.catalog.ensureLoaded(), this.progress.ensureLoaded()]);
+      await Promise.all([this.catalog.ensureLoaded(), this.progress.ensureLoaded(), this.tests.refreshPending()]);
       // Interview data is optional here — the dashboard still works if it fails.
       Promise.all([this.interview.ensureQuestionsLoaded(), this.interview.ensureStateLoaded()]).catch((e) => console.error('[Dashboard] interview data', e));
       if (this.auth.isAdmin()) this.interview.countAwaitingReview().then((n) => this.awaitingReview.set(n)).catch(() => {});

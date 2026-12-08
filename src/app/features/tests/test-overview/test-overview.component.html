@@ -1,0 +1,81 @@
+@if (loading()) {
+  <div class="mx-auto max-w-2xl space-y-4"><app-skeleton class="h-8 w-2/3" /><app-skeleton class="h-56" rounded="card" /></div>
+} @else if (!test()) {
+  <app-empty-state icon="clipboard" title="Test not found" message="It may not be assigned to you.">
+    <a [routerLink]="routes.tests" class="btn-primary">My tests</a>
+  </app-empty-state>
+} @else {
+  @let t = test()!;
+  <div class="mx-auto max-w-2xl">
+    @if (locked()) {
+      <div class="mb-5 flex items-start gap-3 rounded-card border border-amber-500/40 bg-amber-500/10 p-4">
+        <span class="text-xl" aria-hidden="true">🔒</span>
+        <div class="text-sm">
+          <p class="font-semibold text-amber-800 dark:text-amber-200">Learning content is locked</p>
+          <p class="text-amber-700 dark:text-amber-300">Pass this test to unlock Topics and Interview Prep.</p>
+        </div>
+      </div>
+    } @else {
+      <a [routerLink]="routes.tests" class="mb-4 inline-flex items-center gap-1 text-sm text-slate-500 hover:text-primary-600 dark:text-slate-400 dark:hover:text-primary-400">
+        <app-icon name="chevron-left" [size]="14" /> My tests
+      </a>
+    }
+
+    <div class="card overflow-hidden">
+      <div class="border-b border-slate-100 p-5 dark:border-surface-dark-border sm:p-6">
+        <p class="font-mono text-xs uppercase tracking-widest text-primary-600 dark:text-primary-400">{{ t.is_required ? 'required test' : 'test' }}</p>
+        <h1 class="mt-1 text-2xl font-bold leading-tight tracking-tight">{{ t.title }}</h1>
+        @if (t.description) { <div class="mt-3"><app-markdown-viewer [content]="t.description" [compact]="true" /></div> }
+      </div>
+
+      <dl class="grid grid-cols-3 divide-x divide-slate-100 text-center dark:divide-surface-dark-border">
+        <div class="p-4"><dt class="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">Time</dt><dd class="mt-1 font-mono font-bold">{{ t.time_limit_min ? t.time_limit_min + ' min' : 'No limit' }}</dd></div>
+        <div class="p-4"><dt class="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">Pass mark</dt><dd class="mt-1 font-mono font-bold">{{ t.pass_percent }}%</dd></div>
+        <div class="p-4"><dt class="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">Attempts</dt><dd class="mt-1 font-mono font-bold">Unlimited</dd></div>
+      </dl>
+
+      <div class="border-t border-slate-100 p-5 dark:border-surface-dark-border sm:p-6">
+        @if (passed()) {
+          <p class="flex items-center gap-2 font-semibold text-emerald-600 dark:text-emerald-400"><app-icon name="check-circle" [size]="20" /> You passed this test.</p>
+        } @else if (inProgress()) {
+          <button type="button" class="btn-primary w-full" (click)="start()" [disabled]="starting()">Resume test <app-icon name="chevron-right" [size]="16" /></button>
+        } @else if (awaitingReview()) {
+          <p class="text-sm text-slate-600 dark:text-slate-300">⏳ Your last attempt has written answers waiting for your mentor's review. Your result will appear here once it's graded.</p>
+        } @else if (notOpenYet()) {
+          <p class="text-sm text-slate-600 dark:text-slate-300">This test opens on <strong>{{ t.starts_at | date: 'MMM d, h:mm a' }}</strong>.</p>
+        } @else if (t.status === 'closed') {
+          <p class="text-sm text-slate-600 dark:text-slate-300">This test is closed.</p>
+        } @else if (cooldownLeft() > 0) {
+          <p class="mb-3 text-center text-sm text-slate-600 dark:text-slate-300">Revise a little — you can retake in</p>
+          <p class="text-center font-mono text-3xl font-bold text-primary-600 dark:text-primary-300">{{ cooldownText() }}</p>
+        } @else {
+          <ul class="mb-5 space-y-1.5 text-sm text-slate-600 dark:text-slate-300">
+            @if (t.time_limit_min) { <li>⏱️ The timer starts when you press Start and keeps running if you leave.</li> }
+            <li>💾 Answers save automatically.</li>
+            <li>🔁 If you don't pass, you can retake after a {{ t.retake_cooldown_min }}-minute break.</li>
+          </ul>
+          <button type="button" class="btn-primary w-full" (click)="start()" [disabled]="starting()">
+            {{ starting() ? 'Starting…' : attempts().length ? 'Retake test' : 'Start test' }}
+          </button>
+        }
+      </div>
+    </div>
+
+    @if (attempts().length) {
+      <h2 class="mb-2 mt-8 text-sm font-semibold text-slate-500 dark:text-slate-400">Your attempts</h2>
+      <ul class="card divide-y divide-slate-100 dark:divide-surface-dark-border">
+        @for (a of attempts(); track a.id) {
+          <li>
+            <a [routerLink]="[routes.tests, t.id, 'attempt', a.id]" class="flex items-center gap-3 px-4 py-3 text-sm hover:bg-slate-50 dark:hover:bg-white/[0.02]">
+              <span class="font-mono text-xs text-slate-500 dark:text-slate-400">#{{ a.attempt_no }}</span>
+              <span class="flex-1">{{ a.started_at | date: 'MMM d, h:mm a' }}</span>
+              @if (a.percent !== null && a.status === 'graded') { <span class="font-mono font-semibold">{{ a.percent }}%</span> }
+              <span class="text-xs font-medium" [class]="a.passed ? 'text-emerald-600 dark:text-emerald-400' : a.status === 'graded' ? 'text-rose-600 dark:text-rose-400' : 'text-amber-600 dark:text-amber-400'">{{ statusLabel(a) }}</span>
+              <app-icon name="chevron-right" [size]="14" class="text-slate-400" />
+            </a>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+}
