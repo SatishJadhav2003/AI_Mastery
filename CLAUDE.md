@@ -84,7 +84,8 @@ src/
       tests/            # my-tests, test-overview (intro / lock screen), test-attempt (player + result)
       admin/            # admin-tabs (Content|Questions|Reviews|Tests), content-manager, topic-editor, block-editor,
                         # question-manager, questions (all), reviews (queue), tests/{test-list,test-builder,test-question-form,test-results}
-public/                 # copied as-is into the build: .htaccess, manifest.webmanifest, icons/, favicon
+public/                 # copied as-is into the build: .htaccess, manifest.webmanifest, icons/ (app icons 72–512 + apple-touch-icon), favicon.ico/-16/-32
+branding/               # logo-source.png (2048px original). Icons in public/ are generated from it (logo cropped from its frame onto navy #0D1421, ~70% size for Android's maskable safe zone) — regenerate all sizes if the logo changes. Don't put the 5 MB source in public/.
 supabase/
   migrations/           # run IN ORDER in Supabase SQL Editor (no CLI migrations used)
   functions/            # Edge Functions (deployed via dashboard editor, Verify JWT OFF)
