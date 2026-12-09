@@ -2,7 +2,9 @@ import { inject, Injectable } from '@angular/core';
 import {
   AdminUsersData, AnswerRow, LearnerProfile, LearnerSummary, ModuleAccess, ModuleProgressForUser, ProgressRow, Test, TestAttempt,
 } from '../models';
+import { computeStreak, dayViews, istDate } from '../utils/daily';
 import { AuthService } from './auth.service';
+import { DailyService } from './daily.service';
 import { ContentService } from './content.service';
 import { SupabaseService } from './supabase.service';
 
@@ -12,8 +14,13 @@ export class AdminUsersService {
   private db = inject(SupabaseService).client;
   private content = inject(ContentService);
   private auth = inject(AuthService);
+  private daily = inject(DailyService);
 
   async load(): Promise<AdminUsersData> {
+    // Daily data is optional (009 may not be installed yet).
+    const dailyData = Promise.all([
+      this.daily.listPlans().catch(() => []), this.daily.allAssignees().catch(() => []), this.daily.allCompletions().catch(() => []),
+    ]);
     const [profiles, modules, access, progress, tests, attempts, answers, ai] = await Promise.all([
       this.db.from('profiles').select('id, full_name, email, created_at, is_admin').order('full_name'),
       this.content.getModulesWithTopics(),
@@ -25,7 +32,11 @@ export class AdminUsersService {
       this.db.from('answer_ai_feedback').select('user_id, score'),
     ]);
     for (const r of [profiles, access, progress, tests, attempts, answers, ai]) if (r.error) throw r.error;
+    const [dailyPlans, dailyAssignees, dailyCompletions] = await dailyData;
     return {
+      dailyPlans: dailyPlans.filter((p) => p.status === 'published'),
+      dailyAssignees,
+      dailyCompletions,
       // Everyone, admins first (admins see all content, so their stats count every published module).
       learners: [...(profiles.data as LearnerProfile[])].sort((a, b) => Number(b.is_admin) - Number(a.is_admin)),
       modules,
@@ -69,8 +80,17 @@ export class AdminUsersService {
       ...answers.map((a) => a.updated_at),
       ...attempts.map((a) => a.submitted_at ?? a.started_at),
     ].filter(Boolean).sort();
+    const today = istDate();
+    const plans = d.dailyPlans.filter((p) => p.day <= today && this.daily.assignedLearners(p, [learner], d.dailyAssignees).length > 0);
+    const views = dayViews(plans, d.dailyCompletions.filter((c) => c.user_id === learner.id), today);
+    const streak = computeStreak(views);
     return {
       learner,
+      streak: streak.current,
+      bestStreak: streak.best,
+      dailyDone: views.filter((v) => v.status === 'done' || v.status === 'late').length,
+      dailyMissed: views.filter((v) => v.status === 'missed').length,
+      dailyTotal: views.length,
       modulesUnlocked: open.length,
       modulesPublished: mods.length,
       topicsCompleted,

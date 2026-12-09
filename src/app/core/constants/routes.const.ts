@@ -3,6 +3,7 @@ export const APP_ROUTES = {
   login: '/login',
   signup: '/signup',
   dashboard: '/dashboard',
+  daily: '/daily',
   topics: '/topics',
   interview: '/interview',
   tests: '/tests',
@@ -12,4 +13,5 @@ export const APP_ROUTES = {
   adminReviews: '/admin/reviews',
   adminTests: '/admin/tests',
   adminUsers: '/admin/users',
+  adminDaily: '/admin/daily',
 } as const;

@@ -31,6 +31,16 @@ export const routes: Routes = [
         title: 'Interview Prep · AI Mastery',
         loadComponent: () => import('./features/interview/interview-prep.component').then((m) => m.InterviewPrepComponent),
       },
+      {
+        path: 'daily',
+        title: 'Today · AI Mastery',
+        loadComponent: () => import('./features/daily/daily.component').then((m) => m.DailyComponent),
+      },
+      {
+        path: 'daily/:day',
+        title: 'Daily task · AI Mastery',
+        loadComponent: () => import('./features/daily/daily.component').then((m) => m.DailyComponent),
+      },
       { path: 'tests', loadChildren: () => import('./features/tests/tests.routes').then((m) => m.TEST_ROUTES) },
       {
         path: 'admin',

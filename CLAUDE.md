@@ -9,6 +9,7 @@ A private learning platform where the owner (**admin**) teaches friends (**learn
 - **Topics**: modules → topics → content blocks (Markdown text, embedded YouTube, quick notes). Learners mark topics complete; progress % on the dashboard.
 - **Interview prep**: interview questions per topic. Learners write an answer (optional), reveal the reference answer, self-rate, bookmark, and **submit for review** → AI feedback (Grok) runs automatically + admin writes a review.
 - **Module access**: publishing a module makes it *available*; each learner sees only modules unlocked for them (Admin → **Users**). Finishing every published topic in a module auto-unlocks the next published module (DB trigger).
+- **Daily tasks** (`/daily`, Admin → Daily): one plan per day (India time) with items — topic / interview question / test / custom content (markdown + optional YouTube + optional written response). Audience all or selected learners. Items auto-complete via DB triggers when the learner does the real thing anywhere in the app; custom items via "Mark done". Late completion allowed. A popup (once/day/device) + banner remind learners; **streak** 🔥 = consecutive task days completed on time (days without a task don't break it).
 - **Tests**: admin builds tests (single / multi / true-false / short answer), assigns to **all learners** or **specific learners**. A **required** test **locks the whole app** (except dashboard/tests) until the learner **passes**. Unlimited retakes with a 10-minute break. Short answers get an AI-suggested score; admin confirms.
 - **Live**: https://ai.satishjadhav.in (InfinityFree, Apache). Installable PWA.
 
@@ -67,8 +68,9 @@ src/
         progress.service.ts         # user_topic_progress cache (completed / last viewed)
         interview.service.ts        # questions, learner answers/reviews/AI feedback/bookmarks, admin reviews
         test.service.ts             # tests, attempts (RPCs), pending-lock, admin builder/results
-        admin-users.service.ts      # admin: all learners' progress/tests/answers + grant/revoke module access
-      utils/                        # error-message (Supabase error → friendly), slugify, youtube id parser, progress-stats, time (formatDuration, seededShuffle)
+        admin-users.service.ts      # admin: all learners' progress/tests/answers/streaks + grant/revoke module access
+        daily.service.ts            # daily tasks: learner plans/completions/streak + admin planner CRUD
+      utils/                        # daily (istDate, dayViews, computeStreak), error-message (Supabase error → friendly), slugify, youtube id parser, progress-stats, time (formatDuration, seededShuffle)
     shared/
       components/       # icon (SVG set — add names in ICONS), logo, modal (bottom-sheet on phones), confirm-dialog,
                         # toast-container, markdown-viewer (+ markdown.ts), markdown-editor (CVA), youtube-player (click-to-load, nocookie),
@@ -84,9 +86,10 @@ src/
       topics/           # topic-list, topic-detail (blocks + interview questions + complete/prev/next)
       interview/        # interview-prep (question bank, filters, practice mode)
       tests/            # my-tests, test-overview (intro / lock screen), test-attempt (player + result)
+      daily/            # Today page (/daily, /daily/:day): today's items, streak, earlier days
       admin/            # admin-tabs (Content|Questions|Reviews|Tests), content-manager, topic-editor, block-editor,
                         # question-manager, questions (all), reviews (queue), tests/{test-list,test-builder,test-question-form,test-results},
-                        # users/{user-list,user-detail} (learner progress + module access)
+                        # users/{user-list,user-detail} (learner progress + module access), daily/{daily-list,daily-builder}
 public/                 # copied as-is into the build: .htaccess, manifest.webmanifest, icons/ (app icons 72–512 + apple-touch-icon), favicon.ico/-16/-32
 branding/               # logo-source.png (2048px original). Icons in public/ are generated from it (logo cropped from its frame onto navy #0D1421, ~70% size for Android's maskable safe zone) — regenerate all sizes if the logo changes. Don't put the 5 MB source in public/.
 supabase/
@@ -104,19 +107,22 @@ Docs/                   # aboutproject.md + phaseN.md specs/decisions
 | `/dashboard` | authGuard | DashboardComponent |
 | `/topics`, `/topics/:slug` | authGuard + **contentLockGuard** | topic list / detail |
 | `/interview` | authGuard + **contentLockGuard** | InterviewPrepComponent |
+| `/daily`, `/daily/:day` | authGuard | DailyComponent (learners; "Today" nav item hidden for admins) |
 | `/tests`, `/tests/:id`, `/tests/:id/attempt/:attemptId` | authGuard | my tests / intro-lock screen / player+result |
-| `/admin` (+ `users`, `users/:id`, `topics/:id`, `questions`, `reviews?question=`, `tests`, `tests/:id`, `tests/:id/results`) | adminGuard | admin pages (topic editor has unsaved-changes guard) |
+| `/admin` (+ `daily`, `daily/:id`, `users`, `users/:id`, `topics/:id`, `questions`, `reviews?question=`, `tests`, `tests/:id`, `tests/:id/results`) | adminGuard | admin pages (topic editor has unsaved-changes guard) |
 
 Route params/query params bind to component `input()`s (`withComponentInputBinding`).
 
 ## 7. Database (Supabase)
-Migrations (run in order): `001_profiles` → `002_topics` → `003_seed_sample` (optional) → `004_grants` → `005_interview` → `006_seed_questions` (optional) → `007_tests` → `008_module_access`.
+Migrations (run in order): `001_profiles` → `002_topics` → `003_seed_sample` (optional) → `004_grants` → `005_interview` → `006_seed_questions` (optional) → `007_tests` → `008_module_access` → `009_daily_tasks`.
 
 | Table | Purpose |
 |---|---|
 | `profiles` | id (= auth user), email, full_name, avatar_url, **is_admin**, created_at. Auto-created by trigger on sign-up |
 | `modules`, `topics`, `topic_blocks` | curriculum; `is_published` on module & topic; block `type` text/video/notes, `content` = markdown or YouTube ID |
 | `user_topic_progress` | completed_at, last_viewed_at per user/topic. Trigger `auto_unlock_next_module` grants the next module when a module is fully completed |
+| `daily_plans`, `daily_items`, `daily_assignees` | daily tasks (unique `day`); admin-managed, learners read published plans with `day <= today_ist()` assigned to them |
+| `daily_item_completions` | written **only** by triggers/`sync_my_daily()`/`complete_daily_item()` |
 | `user_module_access` | which learner can open which module (`source` manual/auto). Admin-managed; learners read own |
 | `interview_questions` | per topic; reference `answer`, difficulty, type, tags[], note, is_published |
 | `user_question_answers` | learner's answer, self_rating, revealed_at, submitted_for_review_at |
@@ -129,7 +135,7 @@ Migrations (run in order): `001_profiles` → `002_topics` → `003_seed_sample`
 | `test_assignees`, `test_unlock_overrides` | who must take it / manual unlocks |
 | `test_attempts`, `test_answers` | written **only via RPC functions** |
 
-Key SQL functions: `is_admin()`, `has_module_access()`, `topic_is_public()` (published **and** learner has module access), `my_locked_modules()` (titles of published-but-locked modules), `question_is_public()`, `is_assigned()`, `has_completed_test()`, `my_pending_tests()`, `has_pending_test()`, `start_test_attempt()`, `save_test_answer()`, `submit_test_attempt()` (grades objective questions), `finalize_attempt()`, `get_attempt_review()` (keys only after pass/close), `admin_grade_answer()`, `consume_ai_quota()` (service role only), `mark_reviews_seen()`.
+Key SQL functions: `is_admin()`, `today_ist()`, `is_daily_assigned()`, `daily_grants()` (daily items grant access to their topic/question/test), `sync_my_daily()`, `complete_daily_item()`, `has_module_access()`, `topic_is_public()` (published **and** learner has module access), `my_locked_modules()` (titles of published-but-locked modules), `question_is_public()`, `is_assigned()`, `has_completed_test()`, `my_pending_tests()`, `has_pending_test()`, `start_test_attempt()`, `save_test_answer()`, `submit_test_attempt()` (grades objective questions), `finalize_attempt()`, `get_attempt_review()` (keys only after pass/close), `admin_grade_answer()`, `consume_ai_quota()` (service role only), `mark_reviews_seen()`.
 
 ### Security rules (enforced in DB, not just UI)
 - RLS on every table. Learners see only published content and **their own** rows; admins see all.

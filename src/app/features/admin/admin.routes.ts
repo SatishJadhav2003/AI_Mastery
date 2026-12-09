@@ -8,6 +8,16 @@ export const ADMIN_ROUTES: Routes = [
     loadComponent: () => import('./content-manager/content-manager.component').then((m) => m.ContentManagerComponent),
   },
   {
+    path: 'daily',
+    title: 'Daily tasks · Admin',
+    loadComponent: () => import('./daily/daily-list/daily-list.component').then((m) => m.DailyListComponent),
+  },
+  {
+    path: 'daily/:id',
+    title: 'Daily task · Admin',
+    loadComponent: () => import('./daily/daily-builder/daily-builder.component').then((m) => m.DailyBuilderComponent),
+  },
+  {
     path: 'users',
     title: 'Learners · Admin',
     loadComponent: () => import('./users/user-list/user-list.component').then((m) => m.UserListComponent),

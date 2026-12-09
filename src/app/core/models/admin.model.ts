@@ -1,4 +1,5 @@
 import { ModuleWithTopics } from './content.model';
+import { DailyCompletion, DailyPlanWithItems } from './daily.model';
 import { LearnerProfile, Test, TestAttempt } from './test.model';
 
 export interface ModuleAccess {
@@ -34,6 +35,9 @@ export interface AdminUsersData {
   attempts: TestAttempt[];
   answers: AnswerRow[];
   aiScores: { user_id: string; score: number }[];
+  dailyPlans: DailyPlanWithItems[];
+  dailyAssignees: { plan_id: string; user_id: string }[];
+  dailyCompletions: DailyCompletion[];
 }
 
 export interface ModuleProgressForUser {
@@ -57,4 +61,9 @@ export interface LearnerSummary {
   awaitingReview: number;
   avgAi: number | null;
   lastActive: string | null;
+  streak: number;
+  bestStreak: number;
+  dailyDone: number;
+  dailyMissed: number;
+  dailyTotal: number;
 }

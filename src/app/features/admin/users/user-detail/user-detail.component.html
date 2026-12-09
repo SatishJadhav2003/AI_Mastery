@@ -26,6 +26,18 @@
     </div>
   </div>
 
+  @if (!l.is_admin) {
+    <section class="mb-8">
+      <h2 class="mb-3 font-semibold">Daily tasks</h2>
+      <div class="card grid grid-cols-2 gap-3 p-4 text-center sm:grid-cols-4">
+        <div><p class="font-mono text-xl font-bold">🔥 {{ s.streak }}</p><p class="text-[11px] text-slate-500 dark:text-slate-400">current streak</p></div>
+        <div><p class="font-mono text-xl font-bold">{{ s.bestStreak }}</p><p class="text-[11px] text-slate-500 dark:text-slate-400">best streak</p></div>
+        <div><p class="font-mono text-xl font-bold text-emerald-600 dark:text-emerald-400">{{ s.dailyDone }}/{{ s.dailyTotal }}</p><p class="text-[11px] text-slate-500 dark:text-slate-400">days completed</p></div>
+        <div><p class="font-mono text-xl font-bold text-rose-600 dark:text-rose-400">{{ s.dailyMissed }}</p><p class="text-[11px] text-slate-500 dark:text-slate-400">missed</p></div>
+      </div>
+    </section>
+  }
+
   <!-- Module access -->
   <section class="mb-8">
     <div class="mb-3 flex flex-wrap items-end justify-between gap-2">

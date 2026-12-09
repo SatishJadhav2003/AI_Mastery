@@ -1,0 +1,202 @@
+<app-admin-tabs />
+<a [routerLink]="routes.adminDaily" class="mb-3 inline-flex items-center gap-1 text-sm text-slate-500 hover:text-primary-600 dark:text-slate-400"><app-icon name="chevron-left" [size]="14" /> All daily tasks</a>
+
+@if (loading()) {
+  <div class="space-y-3"><app-skeleton class="h-10 w-1/2" /><app-skeleton class="h-72" rounded="card" /></div>
+} @else if (!plan()) {
+  <app-empty-state icon="calendar" title="Daily task not found"><a [routerLink]="routes.adminDaily" class="btn-primary">All daily tasks</a></app-empty-state>
+} @else {
+  @let p = plan()!;
+  <div class="mb-6 flex flex-wrap items-center gap-3">
+    <div class="w-full sm:w-auto sm:min-w-0 sm:flex-1">
+      <p class="font-mono text-xs uppercase tracking-widest text-primary-600 dark:text-primary-400">{{ p.day | date: 'EEEE, MMM d, y' }} @if (p.day === today) { · today }</p>
+      <h1 class="text-2xl font-bold leading-tight tracking-tight">{{ p.title }}</h1>
+    </div>
+    <span class="rounded-full px-2.5 py-1 font-mono text-[11px] font-semibold uppercase"
+          [class]="p.status === 'published' ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' : 'bg-amber-500/10 text-amber-600 dark:text-amber-400'">{{ p.status }}</span>
+    <div class="ml-auto flex gap-2 sm:ml-0">
+      <button type="button" class="btn-ghost p-2 hover:!text-rose-500" (click)="remove()" aria-label="Delete daily task"><app-icon name="trash" [size]="16" /></button>
+      @if (p.status === 'draft') {
+        <button type="button" class="btn-primary px-3 py-1.5 text-xs" (click)="publish()" [disabled]="saving()">Publish</button>
+      } @else {
+        <button type="button" class="btn-ghost border border-slate-200 px-3 py-1.5 text-xs dark:border-surface-dark-border" (click)="save('draft')" [disabled]="saving()">Unpublish</button>
+      }
+    </div>
+  </div>
+
+  <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+    <!-- ===== Items + results ===== -->
+    <div class="order-2 space-y-8 lg:order-1">
+      <section class="space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="font-semibold">Items <span class="font-mono text-xs text-slate-500 dark:text-slate-400">({{ p.items.length }})</span></h2>
+          <button type="button" class="btn-primary px-3 py-1.5 text-xs" (click)="openItem()"><app-icon name="plus" [size]="14" /> Add item</button>
+        </div>
+        <ol class="space-y-2">
+          @for (item of p.items; track item.id; let i = $index, first = $first, last = $last) {
+            <li class="card flex items-start gap-3 p-4">
+              <span class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-primary/10 text-primary-600 dark:text-primary-300"><app-icon [name]="typeMeta[item.type].icon" [size]="16" /></span>
+              <button type="button" class="min-w-0 flex-1 text-left" (click)="openItem(item)">
+                <p class="text-xs text-slate-500 dark:text-slate-400">{{ typeMeta[item.type].label }}@if (item.requires_response) { · needs a written response }</p>
+                <p class="line-clamp-2 font-medium hover:text-primary-600 dark:hover:text-primary-400">{{ item.title }}</p>
+              </button>
+              <div class="flex shrink-0 flex-col gap-0.5 sm:flex-row">
+                <button type="button" class="btn-ghost p-1.5" (click)="moveItem(i, -1)" [disabled]="first" aria-label="Move up"><app-icon name="up" [size]="14" /></button>
+                <button type="button" class="btn-ghost p-1.5" (click)="moveItem(i, 1)" [disabled]="last" aria-label="Move down"><app-icon name="down" [size]="14" /></button>
+                <button type="button" class="btn-ghost p-1.5 hover:!text-rose-500" (click)="removeItem(item)" aria-label="Remove item"><app-icon name="trash" [size]="14" /></button>
+              </div>
+            </li>
+          } @empty {
+            <app-empty-state icon="calendar" title="No items yet" message="Add a topic to study, an interview question, a test, or your own content." />
+          }
+        </ol>
+      </section>
+
+      @if (p.status === 'published') {
+        <section>
+          <h2 class="mb-2 font-semibold">Who completed it</h2>
+          <ul class="card divide-y divide-slate-100 dark:divide-surface-dark-border">
+            @for (r of results(); track r.learner.id) {
+              <li class="p-4">
+                <div class="flex items-center gap-3">
+                  <span class="min-w-0 flex-1 truncate text-sm font-medium">{{ r.learner.full_name || r.learner.email }}</span>
+                  <span class="font-mono text-xs text-slate-500 dark:text-slate-400">{{ r.view.done }}/{{ r.view.total }}</span>
+                  <span class="w-24 text-right text-xs font-semibold" [class]="statusTone(r.view.status)">{{ statusLabel(r.view.status) }}</span>
+                </div>
+                <div class="mt-2"><app-progress-bar [value]="r.view.total ? (r.view.done / r.view.total) * 100 : 0" size="sm" /></div>
+                @for (item of p.items; track item.id) {
+                  @if (item.type === 'custom' && responseOf(item.id, r.learner.id); as resp) {
+                    <p class="mt-2 whitespace-pre-wrap rounded-control bg-slate-50 p-2.5 text-xs dark:bg-white/[0.03]"><span class="font-semibold">{{ item.title }}:</span> {{ resp }}</p>
+                  }
+                }
+              </li>
+            } @empty {
+              <li class="p-6 text-center text-sm text-slate-500 dark:text-slate-400">No learners assigned.</li>
+            }
+          </ul>
+        </section>
+      }
+    </div>
+
+    <!-- ===== Settings ===== -->
+    <div class="order-1 space-y-4 lg:order-2">
+      <div class="card space-y-4 p-5">
+        <h2 class="font-semibold">Settings</h2>
+        <div>
+          <label class="form-label" for="pDay">Day</label>
+          <input id="pDay" type="date" class="form-input" [ngModel]="day()" (ngModelChange)="touch(day.set, $event)" />
+        </div>
+        <div>
+          <label class="form-label" for="pTitle">Title</label>
+          <input id="pTitle" class="form-input" [ngModel]="title()" (ngModelChange)="touch(title.set, $event)" />
+        </div>
+        <div>
+          <p class="form-label">Message for learners <span class="font-normal text-slate-500 dark:text-slate-400">(optional)</span></p>
+          <app-markdown-editor [ngModel]="intro()" (ngModelChange)="touch(intro.set, $event)" [rows]="3" placeholder="Why today's task matters…" />
+        </div>
+      </div>
+
+      <div class="card space-y-3 p-5">
+        <h2 class="font-semibold">Who gets it</h2>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" class="rounded-control border-2 px-3 py-2.5 text-sm" (click)="touch(audience.set, 'all')"
+                  [class]="audience() === 'all' ? 'border-primary bg-primary/5 font-semibold' : 'border-slate-200 dark:border-surface-dark-border'">All learners</button>
+          <button type="button" class="rounded-control border-2 px-3 py-2.5 text-sm" (click)="touch(audience.set, 'selected')"
+                  [class]="audience() === 'selected' ? 'border-primary bg-primary/5 font-semibold' : 'border-slate-200 dark:border-surface-dark-border'">Specific learners</button>
+        </div>
+        @if (audience() === 'all') {
+          <p class="text-xs text-slate-500 dark:text-slate-400">Everyone who had joined by this day.</p>
+        } @else {
+          <input class="form-input" placeholder="Search learners…" [ngModel]="search()" (ngModelChange)="search.set($event)" aria-label="Search learners" />
+          <p class="text-xs text-slate-500 dark:text-slate-400">{{ assignees().size }} selected</p>
+          <ul class="max-h-60 space-y-1 overflow-y-auto">
+            @for (l of filteredLearners(); track l.id) {
+              <li><label class="flex items-center gap-2 rounded-md px-1 py-1.5 text-sm hover:bg-slate-50 dark:hover:bg-white/[0.03]">
+                <input type="checkbox" class="h-4 w-4 accent-[#6366F1]" [checked]="assignees().has(l.id)" (change)="toggleAssignee(l.id)" />
+                <span class="min-w-0 flex-1 truncate">{{ l.full_name || l.email }}</span>
+              </label></li>
+            } @empty { <li class="py-2 text-sm text-slate-500 dark:text-slate-400">No learners yet.</li> }
+          </ul>
+        }
+      </div>
+
+      <button type="button" class="btn-primary w-full" (click)="save()" [disabled]="saving() || !dirty()">{{ saving() ? 'Saving…' : dirty() ? 'Save settings' : 'Saved' }}</button>
+    </div>
+  </div>
+
+  <!-- Item modal -->
+  <app-modal [open]="modal()" [title]="draft().id ? 'Edit item' : 'Add item'" size="lg" (closed)="modal.set(false)">
+    @let d = draft();
+    <div class="space-y-4">
+      <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        @for (t of itemTypes; track t.value) {
+          <button type="button" (click)="patchDraft({ type: t.value, ref_id: '', title: d.id ? d.title : '' })" [disabled]="!!d.id"
+                  class="flex flex-col items-center gap-1 rounded-control border-2 px-2 py-2.5 text-xs transition"
+                  [class]="d.type === t.value ? 'border-primary bg-primary/5 font-semibold' : 'border-slate-200 dark:border-surface-dark-border'">
+            <app-icon [name]="t.icon" [size]="18" /> {{ t.label }}
+          </button>
+        }
+      </div>
+
+      @switch (d.type) {
+        @case ('topic') {
+          <div>
+            <label class="form-label" for="iTopic">Topic</label>
+            <select id="iTopic" class="form-input" [ngModel]="d.ref_id" (ngModelChange)="pickRef($event)">
+              <option value="" disabled>Choose a topic…</option>
+              @for (t of topicOptions(); track t.id) { <option [value]="t.id">{{ t.moduleTitle }} — {{ t.title }}</option> }
+            </select>
+            <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Learners can open it even if its module is still locked for them.</p>
+          </div>
+        }
+        @case ('question') {
+          <div>
+            <label class="form-label" for="iQ">Interview question</label>
+            <select id="iQ" class="form-input" [ngModel]="d.ref_id" (ngModelChange)="pickRef($event)">
+              <option value="" disabled>Choose a question…</option>
+              @for (q of questionOptions(); track q.id) { <option [value]="q.id">{{ questionLabel(q) }}</option> }
+            </select>
+          </div>
+        }
+        @case ('test') {
+          <div>
+            <label class="form-label" for="iT">Test</label>
+            <select id="iT" class="form-input" [ngModel]="d.ref_id" (ngModelChange)="pickRef($event)">
+              <option value="" disabled>Choose a published test…</option>
+              @for (t of testOptions(); track t.id) { <option [value]="t.id">{{ t.title }}</option> }
+            </select>
+            <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Completes when the learner passes. If the test is marked Required it will also lock content until passed.</p>
+          </div>
+        }
+        @case ('custom') {
+          <div>
+            <p class="form-label">Content</p>
+            <app-markdown-editor [ngModel]="d.content" (ngModelChange)="patchDraft({ content: $event })" [rows]="8" placeholder="Today's lesson, an exercise, a reading link…" />
+          </div>
+          <div>
+            <label class="form-label" for="iVid">YouTube video <span class="font-normal text-slate-500 dark:text-slate-400">(optional)</span></label>
+            <input id="iVid" class="form-input font-mono" placeholder="https://www.youtube.com/watch?v=…" [ngModel]="d.video" (ngModelChange)="patchDraft({ video: $event })" />
+          </div>
+          <label class="flex items-center gap-2 text-sm">
+            <input type="checkbox" class="h-4 w-4 accent-[#6366F1]" [checked]="d.requires_response" (change)="patchDraft({ requires_response: $any($event.target).checked })" />
+            Learner must write a response before marking it done
+          </label>
+        }
+      }
+
+      <div>
+        <label class="form-label" for="iTitle">Title shown to learners</label>
+        <input id="iTitle" class="form-input" [ngModel]="d.title" (ngModelChange)="patchDraft({ title: $event })" />
+      </div>
+      <div>
+        <p class="form-label">Instructions <span class="font-normal text-slate-500 dark:text-slate-400">(optional)</span></p>
+        <app-markdown-editor [ngModel]="d.instructions" (ngModelChange)="patchDraft({ instructions: $event })" [rows]="2" placeholder="e.g. Focus on the difference between dumps and loads" />
+      </div>
+      @if (draftError(); as e) { <p class="text-xs text-slate-500 dark:text-slate-400">{{ e }}</p> }
+    </div>
+    <div modal-footer class="flex gap-2">
+      <button type="button" class="btn-ghost" (click)="modal.set(false)">Cancel</button>
+      <button type="button" class="btn-primary" (click)="saveItem()" [disabled]="itemSaving() || !!draftError()">{{ itemSaving() ? 'Saving…' : 'Save item' }}</button>
+    </div>
+  </app-modal>
+}

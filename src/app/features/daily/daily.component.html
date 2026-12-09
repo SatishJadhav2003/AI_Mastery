@@ -1,0 +1,131 @@
+<div class="mx-auto max-w-3xl">
+  <div class="mb-6 flex items-end justify-between gap-4">
+    <div>
+      <p class="font-mono text-xs uppercase tracking-widest text-primary-600 dark:text-primary-400">daily task</p>
+      <h1 class="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">{{ isTodaySelected() ? 'Today' : (selected()?.plan?.day | date: 'EEEE, MMM d') }}</h1>
+    </div>
+    <div class="flex items-center gap-2 rounded-card border border-orange-500/30 bg-orange-500/10 px-3 py-2" title="Days in a row with the daily task done on time">
+      <span class="text-xl" aria-hidden="true">🔥</span>
+      <div class="leading-tight">
+        <p class="font-mono text-lg font-bold">{{ daily.streak().current }}</p>
+        <p class="text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400">best {{ daily.streak().best }}</p>
+      </div>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <app-skeleton class="mb-3 h-28" rounded="card" />
+    @for (i of [1, 2]; track i) { <app-skeleton class="mb-3 h-24" rounded="card" /> }
+  } @else if (!selected()) {
+    <app-empty-state icon="calendar" [title]="isTodaySelected() ? 'No task for today' : 'No task on this day'"
+                     [message]="isTodaySelected() ? 'Enjoy a free day — or keep going with your topics.' : null">
+      <a [routerLink]="routes.topics" class="btn-primary">Browse topics</a>
+    </app-empty-state>
+  } @else {
+    @let v = selected()!;
+    <!-- Plan header -->
+    <section class="card mb-4 p-5 sm:p-6">
+      <div class="flex flex-wrap items-center gap-2">
+        <h2 class="min-w-0 flex-1 text-xl font-bold leading-tight">{{ v.plan.title }}</h2>
+        <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold" [class]="statusTone(v)">{{ statusLabel(v) }}</span>
+      </div>
+      @if (v.plan.intro) { <div class="mt-3"><app-markdown-viewer [content]="v.plan.intro" [compact]="true" /></div> }
+      <div class="mt-4 flex items-center gap-3">
+        <div class="flex-1"><app-progress-bar [value]="v.total ? (v.done / v.total) * 100 : 0" /></div>
+        <span class="font-mono text-sm font-semibold">{{ v.done }}/{{ v.total }}</span>
+      </div>
+      @if (v.status === 'missed') {
+        <p class="mt-3 text-sm text-rose-600 dark:text-rose-400">You missed this day — you can still finish it (it will count as done late).</p>
+      }
+    </section>
+
+    <!-- Items -->
+    <ol class="space-y-3">
+      @for (item of v.plan.items; track item.id; let i = $index) {
+        @let done = isDone(item);
+        <li class="card overflow-hidden" [class]="done ? 'border-emerald-500/40' : ''">
+          <div class="flex items-start gap-3 p-4 sm:p-5">
+            <span class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold"
+                  [class]="done ? 'bg-emerald-500 text-white' : 'bg-primary/10 text-primary-600 dark:text-primary-300'">
+              @if (done) { <app-icon name="check" [size]="16" [stroke]="3" /> } @else { {{ i + 1 }} }
+            </span>
+            <div class="min-w-0 flex-1">
+              <p class="flex items-center gap-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">
+                <app-icon [name]="typeMeta[item.type].icon" [size]="13" /> {{ typeMeta[item.type].label }}
+                @if (done) { <span class="text-emerald-600 dark:text-emerald-400">· done {{ daily.completionOf(item.id)!.completed_at | date: 'MMM d, h:mm a' }}</span> }
+              </p>
+              <h3 class="mt-0.5 font-semibold leading-snug">{{ item.title }}</h3>
+              @if (item.instructions) { <div class="mt-1.5 text-sm"><app-markdown-viewer [content]="item.instructions" [compact]="true" /></div> }
+
+              @switch (item.type) {
+                @case ('topic') {
+                  @if (topicOf(item); as t) {
+                    <div class="mt-3 flex flex-wrap items-center gap-2">
+                      <a [routerLink]="[routes.topics, t.slug]" class="btn-primary px-3 py-2 text-sm">{{ done ? 'Revisit topic' : 'Study topic' }} <app-icon name="chevron-right" [size]="15" /></a>
+                      @if (!done) { <span class="text-xs text-slate-500 dark:text-slate-400">Ticks off when you mark the topic complete.</span> }
+                    </div>
+                  } @else { <p class="mt-2 text-sm text-slate-500 dark:text-slate-400">This topic isn't available right now.</p> }
+                }
+                @case ('test') {
+                  @if (testOf(item); as t) {
+                    <div class="mt-3 flex flex-wrap items-center gap-2">
+                      <a [routerLink]="[routes.tests, t.id]" class="btn-primary px-3 py-2 text-sm">{{ done ? 'View test' : 'Take test' }} <app-icon name="chevron-right" [size]="15" /></a>
+                      @if (!done) { <span class="text-xs text-slate-500 dark:text-slate-400">Pass mark {{ t.pass_percent }}% · ticks off when you pass.</span> }
+                    </div>
+                  } @else { <p class="mt-2 text-sm text-slate-500 dark:text-slate-400">This test isn't available right now.</p> }
+                }
+                @case ('custom') {
+                  @if (item.video_id) { <div class="mt-3"><app-youtube-player [videoId]="item.video_id" [title]="null" /></div> }
+                  @if (item.content) { <div class="mt-3"><app-markdown-viewer [content]="item.content" /></div> }
+                  @if (done) {
+                    @if (daily.completionOf(item.id)!.response; as r) {
+                      <p class="mt-3 whitespace-pre-wrap rounded-control bg-slate-50 p-3 text-sm dark:bg-white/[0.03]"><span class="text-slate-500 dark:text-slate-400">Your response:</span> {{ r }}</p>
+                    }
+                  } @else {
+                    @if (item.requires_response) {
+                      <label class="form-label mt-4" [attr.for]="'resp-' + item.id">Your response</label>
+                      <textarea [id]="'resp-' + item.id" rows="4" class="form-input" placeholder="Write your answer / notes here…"
+                                [value]="responses()[item.id] ?? ''" (input)="setResponse(item.id, $any($event.target).value)"></textarea>
+                    }
+                    <button type="button" class="btn-primary mt-3 w-full sm:w-auto" (click)="markDone(item)"
+                            [disabled]="saving() === item.id || (item.requires_response && !(responses()[item.id] ?? '').trim())">
+                      <app-icon name="check" [size]="16" /> {{ saving() === item.id ? 'Saving…' : 'Mark done' }}
+                    </button>
+                  }
+                }
+              }
+            </div>
+          </div>
+          @if (item.type === 'question') {
+            <div class="border-t border-slate-100 p-3 dark:border-surface-dark-border">
+              @if (questionOf(item); as q) {
+                <app-question-card [question]="q" [startExpanded]="!done" />
+                @if (!done) { <p class="mt-2 px-1 text-xs text-slate-500 dark:text-slate-400">Ticks off when you rate yourself or submit for review.</p> }
+              } @else { <p class="px-1 text-sm text-slate-500 dark:text-slate-400">This question isn't available right now.</p> }
+            </div>
+          }
+        </li>
+      }
+    </ol>
+  }
+
+  <!-- History -->
+  @if (!loading() && history().length) {
+    <h2 class="mb-2 mt-10 text-sm font-semibold text-slate-500 dark:text-slate-400">Earlier days</h2>
+    <ul class="card divide-y divide-slate-100 dark:divide-surface-dark-border">
+      @if (!isTodaySelected()) {
+        <li><a [routerLink]="routes.daily" class="flex items-center gap-3 px-4 py-3 text-sm font-medium text-primary-600 hover:bg-slate-50 dark:text-primary-300 dark:hover:bg-white/[0.02]">← Back to today</a></li>
+      }
+      @for (h of history(); track h.plan.id) {
+        <li>
+          <a [routerLink]="[routes.daily, h.plan.day]" class="flex items-center gap-3 px-4 py-3 text-sm hover:bg-slate-50 dark:hover:bg-white/[0.02]">
+            <span class="w-24 shrink-0 font-mono text-xs text-slate-500 dark:text-slate-400">{{ h.plan.day | date: 'EEE, MMM d' }}</span>
+            <span class="min-w-0 flex-1 truncate">{{ h.plan.title }}</span>
+            <span class="font-mono text-xs text-slate-500 dark:text-slate-400">{{ h.done }}/{{ h.total }}</span>
+            <span class="rounded-full px-2 py-0.5 text-[11px] font-semibold" [class]="statusTone(h)">{{ statusLabel(h) }}</span>
+          </a>
+        </li>
+      }
+    </ul>
+  }
+</div>

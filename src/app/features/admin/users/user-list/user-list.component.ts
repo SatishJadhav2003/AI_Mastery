@@ -53,6 +53,7 @@ import { AdminTabsComponent } from '../../admin-tabs/admin-tabs.component';
                 <span class="font-mono text-xs text-slate-500 dark:text-slate-400">{{ s.topicsCompleted }}/{{ s.topicsAvailable }} topics</span>
               </div>
               <p class="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
+                @if (!s.learner.is_admin) { <span>🔥 {{ s.streak }} streak · {{ s.dailyDone }}/{{ s.dailyTotal }} daily</span> }
                 <span>🔓 {{ s.modulesUnlocked }}/{{ s.modulesPublished }} modules</span>
                 <span>📝 {{ s.testsPassed }}/{{ s.testsTaken }} tests passed</span>
                 <span>🎤 {{ s.answered }} answers</span>

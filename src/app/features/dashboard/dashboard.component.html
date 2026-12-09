@@ -18,6 +18,32 @@
   </a>
 }
 
+@if (!auth.isAdmin() && daily.loaded() && (daily.todayView() || daily.streak().best > 0)) {
+  <div class="mb-4 grid gap-3 sm:grid-cols-[1fr_auto]">
+    @if (daily.todayView(); as t) {
+      <a routerLink="/daily" class="card flex items-center gap-4 p-4 transition hover:border-primary/50">
+        <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-card text-lg"
+              [class]="t.done === t.total ? 'bg-emerald-500/10' : 'bg-amber-500/10'">{{ t.done === t.total ? '✅' : '📅' }}</span>
+        <span class="min-w-0 flex-1">
+          <span class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Today's task</span>
+          <span class="block truncate font-semibold">{{ t.plan.title }}</span>
+          <span class="mt-1.5 flex items-center gap-2"><app-progress-bar [value]="t.total ? (t.done / t.total) * 100 : 0" size="sm" /><span class="shrink-0 font-mono text-xs text-slate-500 dark:text-slate-400">{{ t.done }}/{{ t.total }}</span></span>
+        </span>
+        <app-icon name="chevron-right" [size]="18" class="text-slate-400" />
+      </a>
+    } @else {
+      <a routerLink="/daily" class="card flex items-center gap-3 p-4 text-sm text-slate-500 dark:text-slate-400">📅 No task today — enjoy the free day.</a>
+    }
+    <div class="card flex items-center gap-3 px-5 py-4" title="Days in a row with the daily task done on time">
+      <span class="text-3xl" aria-hidden="true">🔥</span>
+      <div>
+        <p class="font-mono text-2xl font-bold leading-none">{{ daily.streak().current }}</p>
+        <p class="mt-1 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">day streak · best {{ daily.streak().best }}</p>
+      </div>
+    </div>
+  </div>
+}
+
 @if (loading()) {
   <div class="grid gap-4 lg:grid-cols-3">
     <app-skeleton class="h-56 lg:col-span-2" rounded="card" />
