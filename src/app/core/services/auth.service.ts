@@ -115,6 +115,10 @@ export class AuthService {
     if (msg.includes('email not confirmed')) return 'Please confirm your email first — check your inbox.';
     if (msg.includes('already registered')) return 'An account with this email already exists. Try logging in.';
     if (msg.includes('password should be')) return error.message;
+    // Supabase's built-in email sender allows only a few emails per hour for the whole project.
+    if (msg.includes('email rate limit')) {
+      return 'Too many sign-up emails were sent in the last hour. Please try again in about an hour, or ask your mentor.';
+    }
     if (msg.includes('rate limit')) return 'Too many attempts. Please wait a minute and try again.';
     if (msg.includes('failed to fetch')) return 'Could not reach the server. Check your connection or Supabase settings.';
     return error.message;

@@ -8,20 +8,28 @@ export function istDate(d: Date | string = new Date()): string {
     .format(typeof d === 'string' ? new Date(d) : d);
 }
 
-/** Status of each day's plan for one learner. */
+/** Status of each day for one learner. Several tasks on the same day are combined into one day. */
 export function dayViews(plans: DailyPlanWithItems[], completions: DailyCompletion[], today = istDate()): DayView[] {
   const byItem = new Map(completions.map((c) => [c.item_id, c]));
-  return plans.map((plan) => {
+  const byDay = new Map<string, DailyPlanWithItems[]>();
+  for (const p of plans) byDay.set(p.day, [...(byDay.get(p.day) ?? []), p]);
+  return [...byDay.entries()].sort((a, b) => b[0].localeCompare(a[0])).map(([day, dayPlans]) => {
+    const sorted = [...dayPlans].sort((a, b) => a.created_at.localeCompare(b.created_at));
+    const plan: DailyPlanWithItems = {
+      ...sorted[0],
+      title: sorted.map((p) => p.title).join(' · '),
+      items: sorted.flatMap((p) => p.items),
+    };
     const total = plan.items.length;
     const comps = plan.items.map((i) => byItem.get(i.id)).filter((c): c is DailyCompletion => !!c);
     const done = comps.length;
-    const onTime = comps.every((c) => istDate(c.completed_at) <= plan.day);
-    const isToday = plan.day === today;
+    const onTime = comps.every((c) => istDate(c.completed_at) <= day);
+    const isToday = day === today;
     let status: DayView['status'];
     if (total > 0 && done === total) status = onTime ? 'done' : 'late';
     else if (isToday) status = done ? 'in_progress' : 'today';
     else status = 'missed';
-    return { plan, done, total, status, isToday };
+    return { day, plans: sorted, plan, done, total, status, isToday };
   });
 }
 
@@ -30,7 +38,7 @@ export function dayViews(plans: DailyPlanWithItems[], completions: DailyCompleti
  * Today's unfinished task doesn't break the streak yet.
  */
 export function computeStreak(views: DayView[]): Streak {
-  const asc = [...views].filter((v) => v.total > 0).sort((a, b) => a.plan.day.localeCompare(b.plan.day));
+  const asc = [...views].filter((v) => v.total > 0).sort((a, b) => a.day.localeCompare(b.day));
   let best = 0, run = 0;
   for (const v of asc) {
     if (v.status === 'done') { run++; best = Math.max(best, run); }

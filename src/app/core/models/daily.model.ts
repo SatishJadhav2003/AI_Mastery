@@ -42,7 +42,12 @@ export interface DailyCompletion {
 
 export type DayStatus = 'done' | 'late' | 'in_progress' | 'missed' | 'today';
 
+/** One calendar day for a learner — may combine several daily tasks assigned to them. */
 export interface DayView {
+  day: string;
+  /** Every task this learner has on that day (usually one). */
+  plans: DailyPlanWithItems[];
+  /** Combined view: titles joined, all items together (handy for banners/summaries). */
   plan: DailyPlanWithItems;
   done: number;
   total: number;

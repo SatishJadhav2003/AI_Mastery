@@ -9,7 +9,7 @@ A private learning platform where the owner (**admin**) teaches friends (**learn
 - **Topics**: modules → topics → content blocks (Markdown text, embedded YouTube, quick notes). Learners mark topics complete; progress % on the dashboard.
 - **Interview prep**: interview questions per topic. Learners write an answer (optional), reveal the reference answer, self-rate, bookmark, and **submit for review** → AI feedback (Grok) runs automatically + admin writes a review.
 - **Module access**: publishing a module makes it *available*; each learner sees only modules unlocked for them (Admin → **Users**). Finishing every published topic in a module auto-unlocks the next published module (DB trigger).
-- **Daily tasks** (`/daily`, Admin → Daily): one plan per day (India time) with items — topic / interview question / test / custom content (markdown + optional YouTube + optional written response). Audience all or selected learners. Items auto-complete via DB triggers when the learner does the real thing anywhere in the app; custom items via "Mark done". Late completion allowed. A popup (once/day/device) + banner remind learners; **streak** 🔥 = consecutive task days completed on time (days without a task don't break it).
+- **Daily tasks** (`/daily`, Admin → Daily): daily plans (India time) — **several per day allowed**, each with its own audience; a learner's plans for one day are combined into one Today view (`DayView.plans`) — with items — topic / interview question / test / custom content (markdown + optional YouTube + optional written response). Audience all or selected learners. Items auto-complete via DB triggers when the learner does the real thing anywhere in the app; custom items via "Mark done". Late completion allowed. A popup (once/day/device) + banner remind learners; **streak** 🔥 = consecutive task days completed on time (days without a task don't break it).
 - **Tests**: admin builds tests (single / multi / true-false / short answer), assigns to **all learners** or **specific learners**. A **required** test **locks the whole app** (except dashboard/tests) until the learner **passes**. Unlimited retakes with a 10-minute break. Short answers get an AI-suggested score; admin confirms.
 - **Live**: https://ai.satishjadhav.in (InfinityFree, Apache). Installable PWA.
 
@@ -114,14 +114,14 @@ Docs/                   # aboutproject.md + phaseN.md specs/decisions
 Route params/query params bind to component `input()`s (`withComponentInputBinding`).
 
 ## 7. Database (Supabase)
-Migrations (run in order): `001_profiles` → `002_topics` → `003_seed_sample` (optional) → `004_grants` → `005_interview` → `006_seed_questions` (optional) → `007_tests` → `008_module_access` → `009_daily_tasks`.
+Migrations (run in order): `001_profiles` → `002_topics` → `003_seed_sample` (optional) → `004_grants` → `005_interview` → `006_seed_questions` (optional) → `007_tests` → `008_module_access` → `009_daily_tasks` → `010_daily_multi`.
 
 | Table | Purpose |
 |---|---|
 | `profiles` | id (= auth user), email, full_name, avatar_url, **is_admin**, created_at. Auto-created by trigger on sign-up |
 | `modules`, `topics`, `topic_blocks` | curriculum; `is_published` on module & topic; block `type` text/video/notes, `content` = markdown or YouTube ID |
 | `user_topic_progress` | completed_at, last_viewed_at per user/topic. Trigger `auto_unlock_next_module` grants the next module when a module is fully completed |
-| `daily_plans`, `daily_items`, `daily_assignees` | daily tasks (unique `day`); admin-managed, learners read published plans with `day <= today_ist()` assigned to them |
+| `daily_plans`, `daily_items`, `daily_assignees` | daily tasks (many per `day`); admin-managed, learners read published plans with `day <= today_ist()` assigned to them |
 | `daily_item_completions` | written **only** by triggers/`sync_my_daily()`/`complete_daily_item()` |
 | `user_module_access` | which learner can open which module (`source` manual/auto). Admin-managed; learners read own |
 | `interview_questions` | per topic; reference `answer`, difficulty, type, tags[], note, is_published |

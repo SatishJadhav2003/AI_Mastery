@@ -24,7 +24,7 @@ import { AdminTabsComponent } from '../../admin-tabs/admin-tabs.component';
     <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div>
         <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">Daily tasks</h1>
-        <p class="mt-1 text-slate-500 dark:text-slate-400">One plan per day — topics, questions, tests or your own content.</p>
+        <p class="mt-1 text-slate-500 dark:text-slate-400">Topics, questions, tests or your own content — several tasks per day for different learners if you like.</p>
       </div>
       <button type="button" class="btn-primary" (click)="openNew()"><app-icon name="plus" [size]="16" /> New daily task</button>
     </div>
@@ -51,7 +51,7 @@ import { AdminTabsComponent } from '../../admin-tabs/admin-tabs.component';
                   <span class="min-w-0 flex-1">
                     <span class="block truncate font-semibold">{{ p.title }}</span>
                     <span class="text-xs text-slate-500 dark:text-slate-400">
-                      {{ p.day | date: 'EEEE' }} · {{ p.items.length }} item{{ p.items.length === 1 ? '' : 's' }} · {{ p.audience === 'all' ? 'All learners' : 'Selected learners' }}
+                      {{ p.day | date: 'EEEE' }} · {{ p.items.length }} item{{ p.items.length === 1 ? '' : 's' }} · {{ p.audience === 'all' ? 'All learners' : (assigneeCount(p.id) + ' selected learner' + (assigneeCount(p.id) === 1 ? '' : 's')) }}
                     </span>
                   </span>
                   <span class="rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold uppercase"
@@ -69,7 +69,11 @@ import { AdminTabsComponent } from '../../admin-tabs/admin-tabs.component';
         <div>
           <label class="form-label" for="dDay">Day</label>
           <input id="dDay" type="date" class="form-input" [ngModel]="newDay()" (ngModelChange)="newDay.set($event)" />
-          @if (dayTaken()) { <p class="form-error">There's already a task on this day.</p> }
+          @if (sameDayCount()) {
+            <p class="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
+              This day already has {{ sameDayCount() }} task(s). That's fine — give this one to different learners (or the same ones) in its settings.
+            </p>
+          }
         </div>
         <div>
           <label class="form-label" for="dTitle">Title</label>
@@ -78,7 +82,7 @@ import { AdminTabsComponent } from '../../admin-tabs/admin-tabs.component';
       </div>
       <div modal-footer class="flex gap-2">
         <button type="button" class="btn-ghost" (click)="newOpen.set(false)">Cancel</button>
-        <button type="button" class="btn-primary" (click)="create()" [disabled]="busy() || !newDay() || !newTitle().trim() || dayTaken()">Create &amp; add items</button>
+        <button type="button" class="btn-primary" (click)="create()" [disabled]="busy() || !newDay() || !newTitle().trim()">Create &amp; add items</button>
       </div>
     </app-modal>
   `,
@@ -92,11 +96,12 @@ export class DailyListComponent implements OnInit {
   readonly loading = signal(true);
   readonly busy = signal(false);
   readonly plans = signal<DailyPlanWithItems[]>([]);
+  readonly assignees = signal<{ plan_id: string; user_id: string }[]>([]);
   readonly newOpen = signal(false);
   readonly newDay = signal(this.today);
   readonly newTitle = signal('');
 
-  readonly dayTaken = computed(() => this.plans().some((p) => p.day === this.newDay()));
+  readonly sameDayCount = computed(() => this.plans().filter((p) => p.day === this.newDay()).length);
   readonly groups = computed(() => [
     { label: 'Today', plans: this.plans().filter((p) => p.day === this.today) },
     { label: 'Upcoming', plans: this.plans().filter((p) => p.day > this.today).reverse() },
@@ -105,7 +110,9 @@ export class DailyListComponent implements OnInit {
 
   async ngOnInit() {
     try {
-      this.plans.set(await this.dailyService.listPlans());
+      const [plans, assignees] = await Promise.all([this.dailyService.listPlans(), this.dailyService.allAssignees()]);
+      this.plans.set(plans);
+      this.assignees.set(assignees);
     } catch (err) {
       this.toast.error(errorMessage(err), { title: 'Could not load daily tasks' });
     } finally {
@@ -113,12 +120,12 @@ export class DailyListComponent implements OnInit {
     }
   }
 
+  assigneeCount(planId: string) {
+    return this.assignees().filter((a) => a.plan_id === planId).length;
+  }
+
   openNew() {
-    // Default to the first free day from today.
-    const taken = new Set(this.plans().map((p) => p.day));
-    const d = new Date(this.today + 'T12:00:00Z'); // noon UTC avoids timezone day shifts
-    while (taken.has(d.toISOString().slice(0, 10))) d.setUTCDate(d.getUTCDate() + 1);
-    this.newDay.set(d.toISOString().slice(0, 10));
+    this.newDay.set(this.today);
     this.newTitle.set('');
     this.newOpen.set(true);
   }

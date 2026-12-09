@@ -43,10 +43,10 @@ export class DailyComponent {
 
   readonly selected = computed<DayView | null>(() => {
     const d = this.day() ?? istDate();
-    return this.daily.views().find((v) => v.plan.day === d) ?? null;
+    return this.daily.views().find((v) => v.day === d) ?? null;
   });
   readonly isTodaySelected = computed(() => !this.day() || this.day() === istDate());
-  readonly history = computed(() => this.daily.views().filter((v) => v.plan.day !== this.selected()?.plan.day).slice(0, 30));
+  readonly history = computed(() => this.daily.views().filter((v) => v.day !== this.selected()?.day).slice(0, 30));
 
   constructor() {
     effect(() => {
@@ -73,6 +73,10 @@ export class DailyComponent {
     } finally {
       this.loading.set(false);
     }
+  }
+
+  planDone(p: { items: DailyItem[] }) {
+    return p.items.filter((i) => this.isDone(i)).length;
   }
 
   isDone(item: DailyItem) {
