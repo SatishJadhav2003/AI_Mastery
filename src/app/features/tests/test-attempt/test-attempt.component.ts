@@ -5,6 +5,7 @@ import { AnswerValue, isAnswered, ReviewKey, Test, TestAnswer, TestAttempt, Test
 import { ConfirmService } from '../../../core/services/confirm.service';
 import { TestService } from '../../../core/services/test.service';
 import { ToastService } from '../../../core/services/toast.service';
+import { appendSpoken } from '../../../core/services/voice.service';
 import { errorMessage } from '../../../core/utils/error-message';
 import { formatDuration, seededShuffle } from '../../../core/utils/time';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
@@ -13,6 +14,7 @@ import { MarkdownViewerComponent } from '../../../shared/components/markdown-vie
 import { ProgressBarComponent } from '../../../shared/components/progress-bar/progress-bar.component';
 import { ProgressRingComponent } from '../../../shared/components/progress-ring/progress-ring.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton/skeleton.component';
+import { VoiceInputComponent } from '../../../shared/components/voice-input/voice-input.component';
 
 const TRUE_FALSE: TestOption[] = [{ id: 'true', text: 'True' }, { id: 'false', text: 'False' }];
 
@@ -20,7 +22,7 @@ const TRUE_FALSE: TestOption[] = [{ id: 'true', text: 'True' }, { id: 'false', t
 @Component({
   selector: 'app-test-attempt',
   standalone: true,
-  imports: [RouterLink, IconComponent, MarkdownViewerComponent, ProgressBarComponent, ProgressRingComponent, SkeletonComponent, EmptyStateComponent],
+  imports: [RouterLink, IconComponent, MarkdownViewerComponent, ProgressBarComponent, ProgressRingComponent, SkeletonComponent, EmptyStateComponent, VoiceInputComponent],
   templateUrl: './test-attempt.component.html',
 })
 export class TestAttemptComponent {
@@ -136,6 +138,11 @@ export class TestAttemptComponent {
 
   writeShort(q: TestQuestion, text: string) {
     this.setAnswer(q.id, text, 900);
+  }
+
+  speakShort(q: TestQuestion, text: string) {
+    const current = this.answers().get(q.id);
+    this.setAnswer(q.id, appendSpoken(typeof current === 'string' ? current : '', text), 0);
   }
 
   private setAnswer(questionId: string, value: AnswerValue, delay: number) {

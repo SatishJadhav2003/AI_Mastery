@@ -5,3 +5,6 @@ verify_jwt = false
 
 [functions.ai-grade-short-answer]
 verify_jwt = false
+
+[functions.voice-transcribe]
+verify_jwt = false

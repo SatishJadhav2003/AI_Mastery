@@ -2,9 +2,11 @@ import { Component, computed, DestroyRef, effect, inject, input, signal, untrack
 import { Difficulty, InterviewQuestion, QuestionStatus, questionStatus, SELF_RATINGS, SelfRating, REVIEW_RATINGS, STATUS_LABELS } from '../../../core/models';
 import { InterviewService } from '../../../core/services/interview.service';
 import { ToastService } from '../../../core/services/toast.service';
+import { appendSpoken } from '../../../core/services/voice.service';
 import { errorMessage } from '../../../core/utils/error-message';
 import { IconComponent } from '../icon/icon.component';
 import { MarkdownViewerComponent } from '../markdown-viewer/markdown-viewer.component';
+import { VoiceInputComponent } from '../voice-input/voice-input.component';
 
 const MIN_SUBMIT_CHARS = 20;
 
@@ -15,7 +17,7 @@ const MIN_SUBMIT_CHARS = 20;
 @Component({
   selector: 'app-question-card',
   standalone: true,
-  imports: [IconComponent, MarkdownViewerComponent],
+  imports: [IconComponent, MarkdownViewerComponent, VoiceInputComponent],
   templateUrl: './question-card.component.html',
 })
 export class QuestionCardComponent {
@@ -91,6 +93,12 @@ export class QuestionCardComponent {
 
   toggle() {
     if (!this.focusMode()) this.expanded.update((v) => !v);
+  }
+
+  /** Spoken answer → appended to the draft and saved. */
+  onSpoken(text: string) {
+    this.onDraft(appendSpoken(this.draft(), text));
+    this.flushSave();
   }
 
   onDraft(value: string) {

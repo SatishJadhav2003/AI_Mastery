@@ -6,6 +6,7 @@ import { DailyItem, DAILY_ITEM_TYPES, DayView, InterviewQuestion } from '../../c
 import { DailyService } from '../../core/services/daily.service';
 import { InterviewService } from '../../core/services/interview.service';
 import { ToastService } from '../../core/services/toast.service';
+import { appendSpoken } from '../../core/services/voice.service';
 import { istDate } from '../../core/utils/daily';
 import { errorMessage } from '../../core/utils/error-message';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
@@ -15,6 +16,7 @@ import { ProgressBarComponent } from '../../shared/components/progress-bar/progr
 import { QuestionCardComponent } from '../../shared/components/question-card/question-card.component';
 import { SkeletonComponent } from '../../shared/components/skeleton/skeleton.component';
 import { YoutubePlayerComponent } from '../../shared/components/youtube-player/youtube-player.component';
+import { VoiceInputComponent } from '../../shared/components/voice-input/voice-input.component';
 
 type Lookups = Awaited<ReturnType<DailyService['lookups']>>;
 
@@ -22,7 +24,7 @@ type Lookups = Awaited<ReturnType<DailyService['lookups']>>;
 @Component({
   selector: 'app-daily',
   standalone: true,
-  imports: [DatePipe, RouterLink, IconComponent, MarkdownViewerComponent, ProgressBarComponent, QuestionCardComponent,
+  imports: [VoiceInputComponent, DatePipe, RouterLink, IconComponent, MarkdownViewerComponent, ProgressBarComponent, QuestionCardComponent,
             YoutubePlayerComponent, EmptyStateComponent, SkeletonComponent],
   templateUrl: './daily.component.html',
 })
@@ -89,6 +91,10 @@ export class DailyComponent {
 
   setResponse(id: string, v: string) {
     this.responses.update((r) => ({ ...r, [id]: v }));
+  }
+
+  speakResponse(id: string, text: string) {
+    this.setResponse(id, appendSpoken(this.responses()[id] ?? '', text));
   }
 
   async markDone(item: DailyItem) {

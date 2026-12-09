@@ -54,6 +54,7 @@
           @if (q.type === 'short') {
             <textarea class="form-input min-h-[10rem] resize-y leading-relaxed" rows="7" placeholder="Write your answer…"
                       [value]="answers().get(q.id) ?? ''" (input)="writeShort(q, $any($event.target).value)"></textarea>
+            <app-voice-input (transcribed)="speakShort(q, $event)" />
           } @else {
             @for (opt of optionsOf(q); track opt.id; let oi = $index) {
               @let sel = isSelected(q, opt.id);

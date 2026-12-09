@@ -40,7 +40,7 @@ Deploy: upload **contents** of `dist/ai-mastery/browser/` (incl. hidden `.htacce
 ## 4. Environment & secrets
 - `src/environments/environment.ts` (prod) and `environment.development.ts` (dev) are **git-ignored**. Copy `environment.example.ts` and fill `supabase.url` + `supabase.anonKey` (the Supabase **publishable** key — safe in the browser; RLS protects data).
 - Never commit real keys. The repo history was rewritten once to remove them.
-- Edge Function secrets (Supabase → Edge Functions → Secrets): `XAI_API_KEY` (required), `XAI_MODEL`, `AI_DAILY_LIMIT` (default 20), `SERVICE_ROLE_KEY` (only if the runtime doesn't inject one).
+- Edge Function secrets (Supabase → Edge Functions → Secrets): `XAI_API_KEY` (required), `XAI_MODEL`, `XAI_STT_MODEL`, `VOICE_DAILY_LIMIT` (default 60), `AI_DAILY_LIMIT` (default 20), `SERVICE_ROLE_KEY` (only if the runtime doesn't inject one).
 - Supabase **Auth → URL Configuration**: Site URL `https://ai.satishjadhav.in`; Redirect URLs `https://ai.satishjadhav.in/**` and `http://localhost:4200/**` (otherwise confirmation emails link to localhost).
 - Make a user admin: `update public.profiles set is_admin = true where email = '...';`
 
@@ -69,13 +69,14 @@ src/
         interview.service.ts        # questions, learner answers/reviews/AI feedback/bookmarks, admin reviews
         test.service.ts             # tests, attempts (RPCs), pending-lock, admin builder/results
         admin-users.service.ts      # admin: all learners' progress/tests/answers/streaks + grant/revoke module access
+        voice.service.ts            # record format pick + transcribe() via voice-transcribe; appendSpoken()
         daily.service.ts            # daily tasks: learner plans/completions/streak + admin planner CRUD
       utils/                        # daily (istDate, dayViews, computeStreak), error-message (Supabase error → friendly), slugify, youtube id parser, progress-stats, time (formatDuration, seededShuffle)
     shared/
       components/       # icon (SVG set — add names in ICONS), logo, modal (bottom-sheet on phones), confirm-dialog,
                         # toast-container, markdown-viewer (+ markdown.ts), markdown-editor (CVA), youtube-player (click-to-load, nocookie),
                         # progress-bar, progress-ring, skeleton, empty-state, difficulty-badge, status-pill, theme-toggle,
-                        # question-card (learner interview question widget)
+                        # question-card (learner interview question widget), voice-input (🎤 record → Grok STT → emits text)
       validators/       # password-match
     layouts/
       auth-layout/      # login/signup shell
@@ -114,7 +115,7 @@ Docs/                   # aboutproject.md + phaseN.md specs/decisions
 Route params/query params bind to component `input()`s (`withComponentInputBinding`).
 
 ## 7. Database (Supabase)
-Migrations (run in order): `001_profiles` → `002_topics` → `003_seed_sample` (optional) → `004_grants` → `005_interview` → `006_seed_questions` (optional) → `007_tests` → `008_module_access` → `009_daily_tasks` → `010_daily_multi`.
+Migrations (run in order): `001_profiles` → `002_topics` → `003_seed_sample` (optional) → `004_grants` → `005_interview` → `006_seed_questions` (optional) → `007_tests` → `008_module_access` → `009_daily_tasks` → `010_daily_multi` → `011_voice_usage`.
 
 | Table | Purpose |
 |---|---|
@@ -122,6 +123,7 @@ Migrations (run in order): `001_profiles` → `002_topics` → `003_seed_sample`
 | `modules`, `topics`, `topic_blocks` | curriculum; `is_published` on module & topic; block `type` text/video/notes, `content` = markdown or YouTube ID |
 | `user_topic_progress` | completed_at, last_viewed_at per user/topic. Trigger `auto_unlock_next_module` grants the next module when a module is fully completed |
 | `daily_plans`, `daily_items`, `daily_assignees` | daily tasks (many per `day`); admin-managed, learners read published plans with `day <= today_ist()` assigned to them |
+| `voice_usage` | per-learner daily count + seconds of voice transcriptions — written **only** by the `voice-transcribe` Edge Function |
 | `daily_item_completions` | written **only** by triggers/`sync_my_daily()`/`complete_daily_item()` |
 | `user_module_access` | which learner can open which module (`source` manual/auto). Admin-managed; learners read own |
 | `interview_questions` | per topic; reference `answer`, difficulty, type, tags[], note, is_published |
@@ -150,9 +152,10 @@ Key SQL functions: `is_admin()`, `today_ist()`, `is_daily_assigned()`, `daily_gr
 | Function | Called by | Does |
 |---|---|---|
 | `ai-answer-feedback` | learner on "Submit for review" (interview) | grades answer vs reference → score 0–10, strengths, gaps, improved answer; daily quota (`AI_DAILY_LIMIT`, admins unlimited) |
+| `voice-transcribe` | 🎤 mic button (`app-voice-input`) on interview answers, test short answers, daily responses | multipart `audio` → Grok STT `POST /v1/stt` (`grok-voice-transcribe-2.0`, `language=en`, AI keyterms) → `{ text }`; daily limit `VOICE_DAILY_LIMIT` (default 60, admins unlimited); max ~3 min / 8 MB |
 | `ai-grade-short-answer` | learner after test submit + admin "Get AI score suggestions" | fills `ai_score`/`ai_feedback` for short answers (admin confirms points) |
 
-Both verify the user from the `Authorization` bearer token themselves (deploy with **Verify JWT off**), use the service role for writes, and call xAI with `text.format` JSON schema.
+All three verify the user from the `Authorization` bearer token themselves (deploy with **Verify JWT off**), use the service role for writes, and call xAI (feedback/grading use `text.format` JSON schema).
 
 ## 9. Coding conventions
 - Standalone components only; `inject()`; **signals** + `computed` for state; `input()/output()` APIs.

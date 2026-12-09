@@ -63,6 +63,7 @@
           <textarea [id]="'ans-' + q.id" class="form-input min-h-[9rem] resize-y leading-relaxed" [rows]="focusMode() ? 8 : 6"
                     placeholder="Answer as you would in an interview…" [value]="draft()"
                     (input)="onDraft($any($event.target).value)" (blur)="flushSave()"></textarea>
+          <div class="mt-2"><app-voice-input (transcribed)="onSpoken($event)" /></div>
         </div>
 
         @if (showReference()) {
