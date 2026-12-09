@@ -11,4 +11,5 @@ export const APP_ROUTES = {
   adminQuestions: '/admin/questions',
   adminReviews: '/admin/reviews',
   adminTests: '/admin/tests',
+  adminUsers: '/admin/users',
 } as const;

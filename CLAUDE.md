@@ -8,6 +8,7 @@ A private learning platform where the owner (**admin**) teaches friends (**learn
 
 - **Topics**: modules → topics → content blocks (Markdown text, embedded YouTube, quick notes). Learners mark topics complete; progress % on the dashboard.
 - **Interview prep**: interview questions per topic. Learners write an answer (optional), reveal the reference answer, self-rate, bookmark, and **submit for review** → AI feedback (Grok) runs automatically + admin writes a review.
+- **Module access**: publishing a module makes it *available*; each learner sees only modules unlocked for them (Admin → **Users**). Finishing every published topic in a module auto-unlocks the next published module (DB trigger).
 - **Tests**: admin builds tests (single / multi / true-false / short answer), assigns to **all learners** or **specific learners**. A **required** test **locks the whole app** (except dashboard/tests) until the learner **passes**. Unlimited retakes with a 10-minute break. Short answers get an AI-suggested score; admin confirms.
 - **Live**: https://ai.satishjadhav.in (InfinityFree, Apache). Installable PWA.
 
@@ -66,6 +67,7 @@ src/
         progress.service.ts         # user_topic_progress cache (completed / last viewed)
         interview.service.ts        # questions, learner answers/reviews/AI feedback/bookmarks, admin reviews
         test.service.ts             # tests, attempts (RPCs), pending-lock, admin builder/results
+        admin-users.service.ts      # admin: all learners' progress/tests/answers + grant/revoke module access
       utils/                        # error-message (Supabase error → friendly), slugify, youtube id parser, progress-stats, time (formatDuration, seededShuffle)
     shared/
       components/       # icon (SVG set — add names in ICONS), logo, modal (bottom-sheet on phones), confirm-dialog,
@@ -83,7 +85,8 @@ src/
       interview/        # interview-prep (question bank, filters, practice mode)
       tests/            # my-tests, test-overview (intro / lock screen), test-attempt (player + result)
       admin/            # admin-tabs (Content|Questions|Reviews|Tests), content-manager, topic-editor, block-editor,
-                        # question-manager, questions (all), reviews (queue), tests/{test-list,test-builder,test-question-form,test-results}
+                        # question-manager, questions (all), reviews (queue), tests/{test-list,test-builder,test-question-form,test-results},
+                        # users/{user-list,user-detail} (learner progress + module access)
 public/                 # copied as-is into the build: .htaccess, manifest.webmanifest, icons/ (app icons 72–512 + apple-touch-icon), favicon.ico/-16/-32
 branding/               # logo-source.png (2048px original). Icons in public/ are generated from it (logo cropped from its frame onto navy #0D1421, ~70% size for Android's maskable safe zone) — regenerate all sizes if the logo changes. Don't put the 5 MB source in public/.
 supabase/
@@ -102,18 +105,19 @@ Docs/                   # aboutproject.md + phaseN.md specs/decisions
 | `/topics`, `/topics/:slug` | authGuard + **contentLockGuard** | topic list / detail |
 | `/interview` | authGuard + **contentLockGuard** | InterviewPrepComponent |
 | `/tests`, `/tests/:id`, `/tests/:id/attempt/:attemptId` | authGuard | my tests / intro-lock screen / player+result |
-| `/admin` (+ `topics/:id`, `questions`, `reviews?question=`, `tests`, `tests/:id`, `tests/:id/results`) | adminGuard | admin pages (topic editor has unsaved-changes guard) |
+| `/admin` (+ `users`, `users/:id`, `topics/:id`, `questions`, `reviews?question=`, `tests`, `tests/:id`, `tests/:id/results`) | adminGuard | admin pages (topic editor has unsaved-changes guard) |
 
 Route params/query params bind to component `input()`s (`withComponentInputBinding`).
 
 ## 7. Database (Supabase)
-Migrations (run in order): `001_profiles` → `002_topics` → `003_seed_sample` (optional) → `004_grants` → `005_interview` → `006_seed_questions` (optional) → `007_tests`.
+Migrations (run in order): `001_profiles` → `002_topics` → `003_seed_sample` (optional) → `004_grants` → `005_interview` → `006_seed_questions` (optional) → `007_tests` → `008_module_access`.
 
 | Table | Purpose |
 |---|---|
 | `profiles` | id (= auth user), email, full_name, avatar_url, **is_admin**, created_at. Auto-created by trigger on sign-up |
 | `modules`, `topics`, `topic_blocks` | curriculum; `is_published` on module & topic; block `type` text/video/notes, `content` = markdown or YouTube ID |
-| `user_topic_progress` | completed_at, last_viewed_at per user/topic |
+| `user_topic_progress` | completed_at, last_viewed_at per user/topic. Trigger `auto_unlock_next_module` grants the next module when a module is fully completed |
+| `user_module_access` | which learner can open which module (`source` manual/auto). Admin-managed; learners read own |
 | `interview_questions` | per topic; reference `answer`, difficulty, type, tags[], note, is_published |
 | `user_question_answers` | learner's answer, self_rating, revealed_at, submitted_for_review_at |
 | `answer_reviews` | admin review (feedback, rating) — learners read only (seen via `mark_reviews_seen()`) |
@@ -125,12 +129,13 @@ Migrations (run in order): `001_profiles` → `002_topics` → `003_seed_sample`
 | `test_assignees`, `test_unlock_overrides` | who must take it / manual unlocks |
 | `test_attempts`, `test_answers` | written **only via RPC functions** |
 
-Key SQL functions: `is_admin()`, `topic_is_public()`, `question_is_public()`, `is_assigned()`, `has_completed_test()`, `my_pending_tests()`, `has_pending_test()`, `start_test_attempt()`, `save_test_answer()`, `submit_test_attempt()` (grades objective questions), `finalize_attempt()`, `get_attempt_review()` (keys only after pass/close), `admin_grade_answer()`, `consume_ai_quota()` (service role only), `mark_reviews_seen()`.
+Key SQL functions: `is_admin()`, `has_module_access()`, `topic_is_public()` (published **and** learner has module access), `my_locked_modules()` (titles of published-but-locked modules), `question_is_public()`, `is_assigned()`, `has_completed_test()`, `my_pending_tests()`, `has_pending_test()`, `start_test_attempt()`, `save_test_answer()`, `submit_test_attempt()` (grades objective questions), `finalize_attempt()`, `get_attempt_review()` (keys only after pass/close), `admin_grade_answer()`, `consume_ai_quota()` (service role only), `mark_reviews_seen()`.
 
 ### Security rules (enforced in DB, not just UI)
 - RLS on every table. Learners see only published content and **their own** rows; admins see all.
 - **Newer Supabase projects don't auto-grant table privileges** → every migration must `grant ... to authenticated` (see `004_grants.sql`). Missing grants show up as `permission denied for table` (code 42501), which also makes the profile fail to load (user looks like a non-admin).
 - Content lock: learning-content SELECT policies include `and not has_pending_test()`.
+- Module access: modules policy requires `has_module_access(id)`; topics/blocks/interview questions go through `topic_is_public()` which checks access.
 - Test answer keys never reach learners before passing; timer, 10-min retake break and grading run in SQL.
 - "All learners" tests apply only to learners whose `profiles.created_at <= tests.published_at` (later sign-ups aren't locked; admin can add them by hand).
 - AI scores/feedback written only by Edge Functions; prompts treat learner text as untrusted.

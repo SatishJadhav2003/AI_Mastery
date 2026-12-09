@@ -114,7 +114,7 @@ export class ContentManagerComponent implements OnInit {
 
   toggleModulePublish(m: ModuleWithTopics) {
     return this.mutate(() => this.content.updateModule(m.id, { is_published: !m.is_published }),
-      m.is_published ? `"${m.title}" unpublished` : `"${m.title}" published`);
+      m.is_published ? `"${m.title}" unpublished` : `"${m.title}" published — unlock it for learners in Admin → Users`);
   }
 
   async deleteModule(m: ModuleWithTopics) {

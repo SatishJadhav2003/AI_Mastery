@@ -92,8 +92,14 @@ export class TopicDetailComponent {
     try {
       await this.progress.setCompleted(t.id, next);
       if (next) {
-        const upNext = this.neighbours().next;
-        this.toast.success(upNext ? `Nice! Up next: ${upNext.title}` : 'You finished the last topic 🎉', { title: 'Topic completed' });
+        // Finishing a module may have unlocked the next one (database trigger).
+        const unlocked = await this.catalog.refreshAndDiff().catch(() => []);
+        if (unlocked.length) {
+          this.toast.success(`"${unlocked[0].title}" is now open for you.`, { title: '🔓 New module unlocked!', duration: 7000 });
+        } else {
+          const upNext = this.neighbours().next;
+          this.toast.success(upNext ? `Nice! Up next: ${upNext.title}` : 'You finished the last topic 🎉', { title: 'Topic completed' });
+        }
       }
     } catch (err) {
       this.toast.error(errorMessage(err), { title: 'Could not save progress' });

@@ -15,8 +15,10 @@
       </div>
     }
   </div>
-} @else if (modules().length === 0) {
+} @else if (modules().length === 0 && !catalog.lockedModules().length) {
   <app-empty-state icon="book" title="No topics yet" message="New lessons will appear here as soon as they're published." />
+} @else if (modules().length === 0) {
+  <app-empty-state icon="lock" title="No modules unlocked yet" message="Your mentor will unlock your first module soon." />
 } @else {
   <div class="space-y-10">
     @for (module of modules(); track module.id; let mi = $index) {
@@ -63,4 +65,24 @@
       </section>
     }
   </div>
+}
+
+@if (!loading() && catalog.lockedModules().length) {
+  <section class="mt-10">
+    <h2 class="mb-3 flex items-center gap-2 text-lg font-bold tracking-tight text-slate-500 dark:text-slate-400"><app-icon name="lock" [size]="18" /> Coming up</h2>
+    <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      @for (m of catalog.lockedModules(); track m.id; let first = $first) {
+        <div class="card flex items-start gap-3 border-dashed p-4 opacity-80">
+          <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-slate-100 text-slate-500 dark:bg-white/5 dark:text-slate-400"><app-icon name="lock" [size]="15" /></span>
+          <div class="min-w-0">
+            <p class="font-semibold">{{ m.title }}</p>
+            <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+              {{ m.topic_count }} topic{{ m.topic_count === 1 ? '' : 's' }} ·
+              {{ first && modules().length ? 'Finish your current module to unlock' : 'Unlocked by your mentor' }}
+            </p>
+          </div>
+        </div>
+      }
+    </div>
+  </section>
 }

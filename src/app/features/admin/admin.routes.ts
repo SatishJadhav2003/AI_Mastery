@@ -8,6 +8,16 @@ export const ADMIN_ROUTES: Routes = [
     loadComponent: () => import('./content-manager/content-manager.component').then((m) => m.ContentManagerComponent),
   },
   {
+    path: 'users',
+    title: 'Learners · Admin',
+    loadComponent: () => import('./users/user-list/user-list.component').then((m) => m.UserListComponent),
+  },
+  {
+    path: 'users/:id',
+    title: 'Learner · Admin',
+    loadComponent: () => import('./users/user-detail/user-detail.component').then((m) => m.UserDetailComponent),
+  },
+  {
     path: 'questions',
     title: 'Questions · Admin',
     loadComponent: () => import('./questions/all-questions.component').then((m) => m.AllQuestionsComponent),

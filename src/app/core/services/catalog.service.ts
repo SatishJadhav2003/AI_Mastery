@@ -1,5 +1,14 @@
 import { computed, effect, inject, Injectable, signal } from '@angular/core';
 import { ModuleWithTopics, Topic } from '../models';
+import { SupabaseService } from './supabase.service';
+
+export interface LockedModule {
+  id: string;
+  title: string;
+  description: string | null;
+  sort_order: number;
+  topic_count: number;
+}
 import { AuthService } from './auth.service';
 import { ContentService } from './content.service';
 
@@ -11,9 +20,12 @@ import { ContentService } from './content.service';
 export class CatalogService {
   private content = inject(ContentService);
   private auth = inject(AuthService);
+  private db = inject(SupabaseService).client;
 
   readonly modules = signal<ModuleWithTopics[]>([]);
   readonly loaded = signal(false);
+  /** Published modules this learner can't open yet (titles only). */
+  readonly lockedModules = signal<LockedModule[]>([]);
   private inflight: Promise<void> | null = null;
 
   /** Published modules, each with only published topics — what learners see. */
@@ -41,19 +53,34 @@ export class CatalogService {
 
   ensureLoaded(): Promise<void> {
     if (this.loaded()) return Promise.resolve();
-    this.inflight ??= this.content
-      .getModulesWithTopics()
-      .then((m) => {
+    this.inflight ??= Promise.all([this.content.getModulesWithTopics(), this.loadLocked()])
+      .then(([m, locked]) => {
         this.modules.set(m);
+        this.lockedModules.set(locked);
         this.loaded.set(true);
       })
       .finally(() => (this.inflight = null));
     return this.inflight;
   }
 
+  private async loadLocked(): Promise<LockedModule[]> {
+    const { data, error } = await this.db.rpc('my_locked_modules');
+    if (error) return []; // function not installed yet → just no teasers
+    return (data ?? []) as LockedModule[];
+  }
+
+  /** Reload and return modules that became visible since before (e.g. auto-unlocked). */
+  async refreshAndDiff(): Promise<ModuleWithTopics[]> {
+    const before = new Set(this.publicModules().map((m) => m.id));
+    this.invalidate();
+    await this.ensureLoaded();
+    return this.publicModules().filter((m) => !before.has(m.id));
+  }
+
   invalidate() {
     this.loaded.set(false);
     this.modules.set([]);
+    this.lockedModules.set([]);
     this.inflight = null;
   }
 
