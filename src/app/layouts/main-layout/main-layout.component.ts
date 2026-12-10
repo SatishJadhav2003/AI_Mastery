@@ -1,3 +1,4 @@
+import { DateBadgeComponent } from '../../shared/components/date-badge/date-badge.component';
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, DestroyRef, effect, HostListener, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -18,7 +19,7 @@ import { NAV_ITEMS, NavItem } from './nav-items';
 @Component({
   selector: 'app-main-layout',
   standalone: true,
-  imports: [NgTemplateOutlet, RouterOutlet, RouterLink, RouterLinkActive, IconComponent, LogoComponent, ThemeToggleComponent, ModalComponent, ProgressBarComponent],
+  imports: [DateBadgeComponent, NgTemplateOutlet, RouterOutlet, RouterLink, RouterLinkActive, IconComponent, LogoComponent, ThemeToggleComponent, ModalComponent, ProgressBarComponent],
   templateUrl: './main-layout.component.html',
 })
 export class MainLayoutComponent {

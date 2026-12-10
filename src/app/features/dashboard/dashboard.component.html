@@ -23,7 +23,7 @@
     @if (daily.todayView(); as t) {
       <a routerLink="/daily" class="card flex items-center gap-4 p-4 transition hover:border-primary/50">
         <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-card text-lg"
-              [class]="t.done === t.total ? 'bg-emerald-500/10' : 'bg-amber-500/10'">{{ t.done === t.total ? '✅' : '📅' }}</span>
+              [class]="t.done === t.total ? 'bg-emerald-500/10' : 'bg-amber-500/10'">@if (t.done === t.total) { ✅ } @else { <app-date-badge [date]="t.day" [size]="30" /> }</span>
         <span class="min-w-0 flex-1">
           <span class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Today's task</span>
           <span class="block truncate font-semibold">{{ t.plan.title }}</span>
@@ -32,7 +32,7 @@
         <app-icon name="chevron-right" [size]="18" class="text-slate-400" />
       </a>
     } @else {
-      <a routerLink="/daily" class="card flex items-center gap-3 p-4 text-sm text-slate-500 dark:text-slate-400">📅 No task today — enjoy the free day.</a>
+      <a routerLink="/daily" class="card flex items-center gap-3 p-4 text-sm text-slate-500 dark:text-slate-400"><app-date-badge [size]="24" /> No task today — enjoy the free day.</a>
     }
     <div class="card flex items-center gap-3 px-5 py-4" title="Days in a row with the daily task done on time">
       <span class="text-3xl" aria-hidden="true">🔥</span>

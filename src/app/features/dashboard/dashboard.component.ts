@@ -1,3 +1,4 @@
+import { DateBadgeComponent } from '../../shared/components/date-badge/date-badge.component';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { APP_ROUTES } from '../../core/constants/routes.const';
@@ -20,7 +21,7 @@ import { SkeletonComponent } from '../../shared/components/skeleton/skeleton.com
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [RouterLink, IconComponent, ProgressBarComponent, ProgressRingComponent, SkeletonComponent, EmptyStateComponent],
+  imports: [DateBadgeComponent, RouterLink, IconComponent, ProgressBarComponent, ProgressRingComponent, SkeletonComponent, EmptyStateComponent],
   templateUrl: './dashboard.component.html',
 })
 export class DashboardComponent implements OnInit {
